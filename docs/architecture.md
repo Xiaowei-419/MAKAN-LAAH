@@ -1,7 +1,9 @@
 # MAKAN LAAH! — System Architecture
 
-- **Status:** agreed design; Phase 5 frontend complete. Only `GET /api/health` is
-  live today — discovery, routes and auth are planned (see [`roadmap.md`](roadmap.md)).
+- **Status:** agreed design; Phase 5 frontend complete and the Phase 6 database
+  foundation prepared (Flyway schema + restricted-role script). Only
+  `GET /api/v1/health` (plus legacy `/api/health`) is live today — discovery,
+  routes, recommendations and auth are planned (see [`roadmap.md`](roadmap.md)).
 - **Decision record:** [`decisions/0001-tech-stack.md`](decisions/0001-tech-stack.md)
 
 ---
@@ -52,7 +54,10 @@ recommendation logic and persistence. Modules are Java packages, not services.
 
 Because the frontend never queries Postgres directly, **authorization is enforced in
 Spring Security**. Supabase Row Level Security is defence-in-depth, not our primary
-access control. `service_role` keys are not needed and must never reach the browser.
+access control. The backend connects as the restricted `makanlaah_app` role (never a
+privileged owner) and sets `app.user_id` transaction-locally from the verified JWT
+subject; every SQL query also filters by that user. `service_role` keys are not needed
+and must never reach the browser.
 
 Other rules:
 
@@ -70,12 +75,12 @@ Other rules:
 | ------- | -------------- | ------ |
 | `controller` | HTTP endpoints, request binding, response codes. No business logic. | Health live |
 | `service` | Business orchestration: discovery, journey comparison, recommendation. | Package ready |
-| `service.recommendation` | Deterministic scoring + reasons (Phase 7). | Planned |
+| `service.recommendation` | Deterministic scoring + reasons (Phase 9). | Planned |
 | `client` | Google Places / Routes HTTP clients, timeouts, provider error mapping. | Package ready |
 | `dto` | API request/response records. Never expose provider payloads or entities. | Health live |
-| `entity` | JPA entities mirroring the Flyway schema. | Phase 6 |
+| `entity` | JPA entities mirroring the Flyway schema. | Flyway ready; entities Phase 6 |
 | `repository` | Spring Data JPA interfaces, called only by services. | Phase 6 |
-| `security` | Security filter chain, JWT validation (Phase 9). | Baseline live |
+| `security` | Security filter chain, JWT validation (Phase 6). | Baseline live |
 | `config` | CORS and other infrastructure configuration. | CORS live |
 | `exception` | Domain errors + `@RestControllerAdvice`, stable JSON error shape. | Phase 7 |
 
@@ -118,12 +123,12 @@ Rules:
 
 ```
 Browser
-  → GET /api/places/nearby?lat&lng&radius&budget&category
-  → PlaceController (validates query)
+  → POST /api/v1/discovery
+  → PlaceController (validates request DTO)
   → DiscoveryService
       → PlaceClient → Google Places API (New) Nearby Search
-      → RecommendationService scores each place (budget, rating, distance)
-  → NearbyPlaceResponse[]
+      → RecommendationService scores each candidate
+  → curated response DTOs
 Browser renders results (no auth required)
 ```
 
@@ -134,47 +139,53 @@ Google's caching and attribution terms.
 
 ```
 Browser
-  → GET /api/routes/compare?originLat&originLng&destLat&destLng
+  → POST /api/v1/routes/compare
   → RouteController
   → JourneyService calls RouteClient for walking, driving and transit
-  → normalise to { mode, durationSeconds, distanceMeters, steps, available }
+  → normalise to { mode, durationSeconds, distanceMeters, available }
 Browser shows three cards side by side
 ```
 
 Modes run concurrently with per-call timeouts. A missing transit route returns
 `available: false` with a message — it must not fail the whole response.
 
-### 5.3 Signed-in saved place (Phase 9)
+### 5.3 Signed-in saved place (Phase 6)
 
 ```
 Browser signs in with Supabase Auth → receives access token (JWT)
-Browser → POST /api/saved  (Authorization: Bearer <token>)
+Browser → POST /api/v1/saved-places  (Authorization: Bearer <token>)
   → SecurityConfig validates signature + issuer + expiry via Supabase JWKS
   → SavedPlaceController extracts user id from the token subject
-  → SavedPlaceService → SavedPlaceRepository → Supabase PostgreSQL
+  → SavedPlaceService sets app.user_id for the transaction
+  → SavedPlaceRepository → Supabase PostgreSQL (restricted role + RLS)
 ```
 
 Guest users skip this path entirely. Discovery stays public.
 
 ---
 
-## 6. Recommendation engine (Phase 7–8)
+## 6. Recommendation engine (Phase 9)
 
-Design goals: **explainable, deterministic, cheap**.
+Design goals: **transparent, deterministic, explainable**. All components are
+normalised to 0–100.
 
-Inputs per place:
+```
+FoodMatch  = 0.35·C + 0.30·B + 0.20·R + 0.15·D
+Accessibility(mode) = max(0, 100 × (1 − travelDuration / targetDuration))
+FinalScore(mode)    = 0.70·FoodMatch + 0.30·Accessibility(mode)
+```
 
-- budget fit (price level vs. user band),
-- rating and rating count,
-- straight-line or walking distance,
-- journey convenience once Routes data exists (walk / drive / transit duration).
+- `C` cuisine match, `B` budget suitability, `R` rating, `D` distance suitability.
+- Target durations are product settings: WALK 30 min, DRIVE 40 min, TRANSIT 60 min.
+- A separate final score is calculated per transport mode.
 
 Output:
 
 ```json
 {
-  "score": 0.82,
-  "reasons": ["RM 10–20 fits your budget", "8 min walk", "4.5★ from 120 reviews"]
+  "foodMatchScore": 82.5,
+  "finalScores": { "WALK": 78.0, "DRIVE": 84.5, "TRANSIT": null },
+  "reasons": ["Cuisine match", "8 min walk", "4.5★ from 120 reviews"]
 }
 ```
 
@@ -182,7 +193,11 @@ Rules:
 
 - Weights live in one class and are unit-tested; no black-box ML.
 - Every score must be explainable in one sentence for the demo.
-- Missing inputs degrade gracefully (score with available factors, never crash).
+- **Never invent prices.** Missing price → “Price unknown”, and no claim that the
+  place fits the budget.
+- Missing route → “Unavailable”; never score with a fabricated duration.
+- Straight-line distance and route distance are labelled separately.
+- Missing ratings/inputs degrade gracefully and visibly, never crash or guess.
 
 ---
 

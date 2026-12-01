@@ -2,6 +2,20 @@ spring:
   application:
     name: makan-laah-api
 
+  # Load backend/.env automatically for local runs (from the backend directory).
+  # The file is git-ignored. Do NOT put SPRING_PROFILES_ACTIVE in it; pass the
+  # profile explicitly so tests stay database-free.
+  config:
+    import: optional:file:.env[.properties]
+
+  # The health endpoint and guest discovery must work with no database.
+  # Database auto-configuration is switched on only by the `supabase` and
+  # `supabase-migrate` profiles (see application-supabase*.yml), so local runs,
+  # tests and CI need no credentials.
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+
 server:
   port: ${SERVER_PORT:8080}
 

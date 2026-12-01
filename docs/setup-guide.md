@@ -1,7 +1,8 @@
 # MAKAN LAAH! — Setup Guide
 
-Get the app running locally in two terminals. No database or Google keys are needed yet —
-Phase 2–4 only require the health endpoint.
+Get the app running locally in two terminals. The default profile needs **no database or
+Google keys** — the health endpoint and the frontend work on their own. A Supabase
+project is only needed for the database foundation and the phases that follow.
 
 > Architecture: [`architecture.md`](architecture.md) · API: [`api-documentation.md`](api-documentation.md) · Roadmap: [`roadmap.md`](roadmap.md)
 
@@ -52,12 +53,16 @@ cd backend
 ```
 
 - Runs on **http://localhost:8080**
-- No `.env` needed yet (Phase 6 adds the database)
+- The default profile boots with **no database** (DataSource auto-configuration is
+  excluded) — no `.env` required
 - Maven dependencies download on first run (a few minutes)
+- The health endpoint works without any credentials
 
 ### Verify
 
 ```bash
+curl http://localhost:8080/api/v1/health
+# legacy alias, kept for old deployment checks:
 curl http://localhost:8080/api/health
 ```
 
@@ -75,6 +80,22 @@ cd backend
 ```
 
 Expected: `Tests run: 2, Failures: 0, Errors: 0`.
+
+### Database profiles (Supabase)
+
+The schema is prepared but not applied until you have a Supabase project
+(see [`supabase-setup.md`](supabase-setup.md)). Flyway is never enabled by default.
+
+```powershell
+# Apply migrations with the owner role (one-off)
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=supabase-migrate
+
+# Run the API with the restricted runtime role
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=supabase
+```
+
+`backend/.env` is imported automatically when the backend runs from `backend/`.
+Do not put `SPRING_PROFILES_ACTIVE` in that file.
 
 ---
 
@@ -110,13 +131,19 @@ Copy the templates; real files are git-ignored.
 | Variable | App | Needed now? | Purpose |
 | -------- | --- | ----------- | ------- |
 | `VITE_API_BASE_URL` | frontend | optional | Spring base URL (defaults to `http://localhost:8080`) |
-| `VITE_SUPABASE_URL` | frontend | Phase 9 | Supabase project URL |
-| `VITE_SUPABASE_ANON_KEY` | frontend | Phase 9 | Public anon key (safe in browser) |
-| `SPRING_DATASOURCE_*` | backend | Phase 6 | Supabase Postgres connection |
-| `SUPABASE_JWT_ISSUER` / `SUPABASE_JWKS_URI` | backend | Phase 9 | JWT validation |
-| `GOOGLE_PLACES_API_KEY` | backend | Phase 7 | Places API (New) — **server only** |
-| `GOOGLE_ROUTES_API_KEY` | backend | Phase 8 | Routes API — **server only** |
+| `VITE_SUPABASE_URL` | frontend | auth | Supabase project URL (public) |
+| `VITE_SUPABASE_ANON_KEY` | frontend | auth | Public anon key (safe in browser) |
+| `SUPABASE_DB_URL` | backend | Phase 6 | Runtime JDBC URL (restricted role) |
+| `SUPABASE_DB_USERNAME` | backend | Phase 6 | Runtime restricted role (`makanlaah_app`) |
+| `SUPABASE_DB_PASSWORD` | backend | Phase 6 | Runtime role password |
+| `SUPABASE_MIGRATION_DB_URL` | backend | migrations | Owner JDBC URL — **never used at runtime** |
+| `SUPABASE_MIGRATION_DB_USERNAME` | backend | migrations | Owner username |
+| `SUPABASE_MIGRATION_DB_PASSWORD` | backend | migrations | Owner password |
+| `SUPABASE_JWT_ISSUER_URI` | backend | Phase 6 | Supabase Auth issuer for JWT validation |
+| `GOOGLE_MAPS_API_KEY` | backend | Phase 7–8 | Places + Routes — **server only** |
 | `CORS_ALLOWED_ORIGINS` | backend | optional | Browser origins allowed to call the API |
+
+Only `VITE_*` values are public. Everything else stays on the backend.
 
 **Never** commit `.env`, `.env.local`, API keys, database passwords or JWTs.
 Verify with:
@@ -132,6 +159,8 @@ git check-ignore -v backend/.env
 | Task | Command |
 | ---- | ------- |
 | Backend run | `cd backend && ./mvnw spring-boot:run` |
+| Backend run + DB | `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=supabase` |
+| Apply migrations | `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=supabase-migrate` |
 | Backend tests | `cd backend && ./mvnw test` |
 | Backend package | `cd backend && ./mvnw -DskipTests package` |
 | Frontend dev | `cd frontend && npm run dev` |
@@ -156,5 +185,6 @@ git check-ignore -v backend/.env
 
 ## 8. What to do next
 
-Phase 6 needs a Supabase project. Follow [`supabase-setup.md`](supabase-setup.md), put the
-connection values in `backend/.env`, then continue with the roadmap.
+The Supabase schema and restricted-role script are ready. Create a project and follow
+[`supabase-setup.md`](supabase-setup.md), then continue with Phase 6 (JWT validation and
+user-owned database operations).

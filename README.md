@@ -2,7 +2,7 @@
 
 > **Find food. Compare journeys. Choose your makan.**
 
-**IlmuCode Hackathon project** · Status: **Phase 5 complete — full frontend experience implemented**
+**IlmuCode Hackathon project** · Status: **Phase 5 complete · Phase 6 database foundation prepared**
 
 ---
 
@@ -132,18 +132,20 @@ Google Places API (New) / Google Routes API  ◄── server-side calls only
 ├── backend/                  # Spring Boot 4.2 + Java 21 + Maven
 │   ├── src/main/java/com/makanlaah/
 │   │   ├── config/           # CORS
-│   │   ├── controller/       # GET /api/health
+│   │   ├── controller/       # GET /api/v1/health (+ /api/health alias)
 │   │   ├── service/          # Business logic (Phase 7+)
 │   │   ├── client/           # Google API clients (Phase 7+)
 │   │   ├── dto/              # API response records
 │   │   ├── entity/           # JPA entities (Phase 6)
 │   │   ├── repository/       # Spring Data repositories (Phase 6)
-│   │   ├── security/         # Default-deny + JWT (Phase 9)
+│   │   ├── security/         # Default-deny + JWT (Phase 6)
 │   │   ├── exception/        # Error handling (Phase 7)
 │   │   └── MakanLaahApplication.java
 │   ├── src/main/resources/
 │   │   ├── application.yml
-│   │   └── db/migration/     # Flyway (Phase 6)
+│   │   ├── application-supabase.yml          # runtime (restricted role)
+│   │   ├── application-supabase-migrate.yml  # one-off Flyway (owner role)
+│   │   └── db/migration/V1__init.sql         # tables, indexes, RLS policies
 │   ├── src/test/
 │   ├── mvnw / mvnw.cmd       # Maven wrapper (no global Maven needed)
 │   └── .env.example
@@ -154,6 +156,8 @@ Google Places API (New) / Google Routes API  ◄── server-side calls only
 │   ├── project-brief.md      # Problem, users, scope, non-goals, risks
 │   ├── roadmap.md            # Staged build plan
 │   ├── supabase-setup.md     # Project setup + secret-handling rules
+│   ├── sql/
+│   │   └── app-role.sql      # Restricted runtime role + RLS policies (manual)
 │   └── decisions/
 │       └── 0001-tech-stack.md
 ├── .editorconfig
@@ -188,25 +192,50 @@ Requires **Java 21**. The committed Maven wrapper downloads Maven for you.
 
 ```bash
 cd backend
-cp .env.example .env           # not required yet — the database arrives in Phase 6
+cp .env.example .env           # optional: only needed for the Supabase profiles
 ./mvnw spring-boot:run         # http://localhost:8080
 ```
+
+The default profile boots **without a database**, so the health check and guest
+frontend work with no Supabase project.
 
 Verify the API:
 
 ```bash
-curl http://localhost:8080/api/health
+curl http://localhost:8080/api/v1/health
 # {"status":"ok","service":"makan-laah-api","version":"0.0.1-SNAPSHOT", ...}
+
+# legacy alias, kept for older deployment checks
+curl http://localhost:8080/api/health
 ```
 
 Open http://localhost:5173 — the home page should show **“API connected”**.
+
+### Database foundation (Supabase / Flyway)
+
+- Schema: `backend/src/main/resources/db/migration/V1__init.sql`
+  (`profiles`, `saved_places`, `user_preferences`, `search_history`, unique
+  saved-place constraint, indexes, `updated_at` trigger, RLS policies).
+- Runtime role: `docs/sql/app-role.sql` creates the restricted `makanlaah_app`
+  role with fail-closed RLS policies.
+- Migrations are **off by default**. Apply them with the owner profile, then run
+  the API with the restricted profile:
+
+  ```bash
+  cd backend
+  ./mvnw spring-boot:run -Dspring-boot.run.profiles=supabase-migrate   # Flyway
+  ./mvnw spring-boot:run -Dspring-boot.run.profiles=supabase           # runtime
+  ```
+
+Full steps: [`docs/supabase-setup.md`](docs/supabase-setup.md).
 
 ### Requirements
 
 - **Node.js** 20+ (local: v26.13.0)
 - **Java 21 LTS** (local: Temurin 21.0.13)
 - **Maven** — not required, the `mvnw` wrapper handles it
-- **Supabase / PostgreSQL** — added in Phase 6
+- **Supabase / PostgreSQL** — project required for Phase 6 and later; the default
+  build runs without it
 
 ---
 
@@ -214,11 +243,17 @@ Open http://localhost:5173 — the home page should show **“API connected”**
 
 Only **placeholder** templates are committed. Real values live in `frontend/.env.local` and `backend/.env` (both git-ignored).
 
-**Frontend** (`frontend/.env.example`): API base URL, Supabase URL + anon key, optional Maps browser key.
+**Frontend** (`frontend/.env.example`): `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`,
+`VITE_SUPABASE_ANON_KEY`. Every `VITE_` value is public in the browser bundle.
 
-**Backend** (`backend/.env.example`): database connection, Supabase JWT issuer/JWKS, Google Places + Routes API keys, allowed CORS origins.
+**Backend** (`backend/.env.example`): `SERVER_PORT`, `GOOGLE_MAPS_API_KEY`,
+`SUPABASE_DB_URL`, `SUPABASE_DB_USERNAME`, `SUPABASE_DB_PASSWORD`,
+`SUPABASE_JWT_ISSUER_URI`, plus migration-only `SUPABASE_MIGRATION_DB_*` values and
+`CORS_ALLOWED_ORIGINS`. `backend/.env` is loaded automatically when the app runs from
+the `backend` directory.
 
-**Never commit:** real API keys, database passwords, service-role keys, JWT secrets, access tokens, or `.env` files.
+**Never commit:** real API keys, database passwords, service-role keys, JWT secrets,
+access tokens, or `.env` files.
 
 ---
 
@@ -236,7 +271,9 @@ Only **placeholder** templates are committed. Real values live in `frontend/.env
 
 ## Roadmap
 
-See [`docs/roadmap.md`](docs/roadmap.md). Current position: **Phase 6 — database & data model** (Phase 5 frontend is complete).
+See [`docs/roadmap.md`](docs/roadmap.md). Current position: **Phase 6 — Supabase
+database & auth** (schema and Flyway groundwork are prepared; manual Supabase setup
+and JWT validation are next).
 
 ---
 

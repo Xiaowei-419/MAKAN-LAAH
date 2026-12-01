@@ -102,7 +102,7 @@ A **journey comparison layer** on top of discovery:
 | Entity              | Purpose                                        |
 | ------------------- | ---------------------------------------------- |
 | `profiles`          | One row per Supabase auth user (display name)  |
-| `saved_restaurants` | User ↔ Google Place ID, with snapshot metadata |
+| `saved_places`      | User ↔ Google Place ID, optional note          |
 | `user_preferences`  | Budget band, default transport, diet prefs     |
 | `search_history`    | Recent queries/filters per user                |
 

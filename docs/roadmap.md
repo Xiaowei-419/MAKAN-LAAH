@@ -36,7 +36,7 @@ Every phase ends with a working app, tests passing, and a meaningful commit.
 **Backend**
 
 - [x] Spring Boot 4.2 on Java 21, Maven wrapper
-- [x] `GET /api/health` returning app status/version
+- [x] `GET /api/v1/health` returning app status/version (legacy `/api/health` alias kept)
 - [x] CORS for `localhost:5173` and `127.0.0.1:5173`
 - [x] Default-deny security; public health endpoint
 - [x] Environment-driven config (`SERVER_PORT`, `CORS_ALLOWED_ORIGINS`)
@@ -96,71 +96,158 @@ whole journey is clickable end-to-end with truthful setup states.
 
 ---
 
-## Phase 6 — Database & data model ⬅️ next
+## Phase 6 — Supabase database & auth ⬅️ next
 
-- [ ] Create Supabase project per [`supabase-setup.md`](supabase-setup.md); credentials **locally only**
-- [ ] Add JPA, Flyway and PostgreSQL driver to the backend
-- [ ] Flyway `V1__init.sql`: `profiles`, `saved_restaurants`, `user_preferences`,
+**Foundation prepared in the first task:**
+
+- [x] Flyway `V1__init.sql`: `profiles`, `saved_places`, `user_preferences`,
       `search_history`
-- [ ] JPA entities + repositories; run migrations against Supabase
-- [ ] Seed/demo strategy (deterministic fixtures where useful)
+- [x] `UNIQUE (user_id, place_id)` duplicate prevention + query indexes
+- [x] `updated_at` trigger for `user_preferences`
+- [x] RLS enabled **and forced** on all user-owned tables; own-row policies for
+      `authenticated`
+- [x] Restricted `makanlaah_app` role script with fail-closed
+      `app.user_id` policies (`docs/sql/app-role.sql`)
+- [x] Profile-gated database config: default boot stays DB-free; `supabase`
+      (runtime, restricted role) and `supabase-migrate` (owner, Flyway)
 
-**Exit criteria:** migrations apply cleanly; a repository test reads one table.
+**Remaining manual + code work:**
+
+- [ ] Create the Supabase project and run the migration
+      ([`supabase-setup.md`](supabase-setup.md))
+- [ ] Provision `makanlaah_app`, set its password, verify grants
+- [ ] Validate Supabase JWTs in Spring (issuer + JWKS); derive identity from `sub`
+- [ ] JPA entities + repositories for the four tables (add the JPA starter then)
+- [ ] Set `app.user_id` transaction-locally and scope every backend query by user
+- [ ] Test duplicate prevention and cross-user isolation against the real database
+
+**Exit criteria:** two users cannot read each other's rows, duplicate saves are
+rejected, and a signed-in user's saved place survives reload.
 
 ---
 
-## Phase 7 — Discovery (Places API)
+## Phase 7 — Google Places API integration
 
-- [ ] Backend `PlaceClient` + `/api/places/nearby` proxy with validation
-- [ ] Response DTOs (never leak raw Google payloads)
-- [ ] Recommendation engine v1 (budget + rating + distance)
-- [ ] Connect the existing results grid to live data
-- [ ] Filters: budget, category, open-now (if available)
+- [ ] Server-side Places API (New) Nearby Search client with field masks
+- [ ] `POST /api/v1/discovery` and `GET /api/v1/places/{placeId}`
+- [ ] Curated DTOs (never leak raw Google payloads)
+- [ ] Required fields: place ID, display name, address, coordinates, primary type,
+      rating, opening hours when needed/available
 - [ ] Loading / empty / error states (already designed in the frontend)
+- [ ] Connect the existing results grid and details page to live data
 
-**Exit criteria:** real restaurants render on a phone-sized viewport.
+**Exit criteria:** real restaurants render on a phone-sized viewport, and missing data
+stays visibly missing.
 
 ---
 
-## Phase 8 — Journey comparison (Routes API)
+## Phase 8 — Google Routes API integration
 
-- [ ] Backend `RouteClient` + `/api/routes/compare`
-- [ ] Compare walking / driving / transit in parallel with timeouts
-- [ ] Normalise route summaries (duration, distance, key steps)
+- [ ] Compute Routes client for `WALK`, `DRIVE`, `TRANSIT`
+- [ ] `POST /api/v1/routes/compare` using the user's origin and the real destination
+- [ ] Real duration/distance only; `available: false` when no route is returned
+- [ ] Route only the top 3–5 candidates initially to control quota
 - [ ] Power the existing transport comparison card with live routes
-- [ ] Add travel time to the recommendation score with reasons
-- [ ] Graceful fallback when a mode has no route
+- [ ] Handle timeouts and provider failures without fabrication
 
-**Exit criteria:** judge can compare all three modes for one restaurant.
-
----
-
-## Phase 9 — Accounts, saved places & preferences
-
-> Auth UX: email + password via Supabase Auth, wired in the frontend. Guest
-> browsing must keep working.
-
-- [x] Supabase Auth service + session context on the frontend
-- [ ] Backend JWT validation (JWKS) + `@AuthenticationPrincipal`
-- [ ] Save/unsave restaurant; list saved places
-- [ ] Persist preferences (budget band, default transport) and search history
-- [ ] Protect only the personal endpoints
-
-**Exit criteria:** saved place survives reload for a signed-in user; guests unaffected.
+**Exit criteria:** a judge can compare all three modes for one restaurant, and an
+unavailable mode is clearly labelled.
 
 ---
 
-## Phase 10 — Hardening, deployment & demo
+## Phase 9 — Recommendation algorithm
 
-- [ ] Backend unit/integration tests for critical paths
-- [ ] Frontend smoke tests + accessibility pass (keyboard, labels, contrast)
-- [ ] Responsive QA at 360 px / 768 px / 1280 px
-- [ ] Secrets configured in Vercel/Render dashboards (never in Git)
-- [ ] Deploy; verify CORS, JWT issuer and Google API quotas in production
-- [ ] Demo script + backup screenshots/video
-- [ ] Final README with live URLs
+- [ ] Normalised 0–100 components:
+      `FoodMatch = 0.35C + 0.30B + 0.20R + 0.15D`
+- [ ] `Accessibility(mode) = max(0, 100 × (1 − duration / target))`
+      with targets WALK 30 min, DRIVE 40 min, TRANSIT 60 min
+- [ ] `FinalScore(mode) = 0.70 × FoodMatch + 0.30 × Accessibility(mode)`
+- [ ] Explain why each place is recommended
+- [ ] Never invent prices; unknown price means "Price unknown" and no budget claim
+- [ ] Distinguish straight-line distance from route distance
+- [ ] Handle missing ratings/routes transparently
 
-**Exit criteria:** app is publicly reachable and the 3-minute demo is rehearsed twice.
+**Exit criteria:** scores are reproducible, auditable, and every number has a real
+source.
+
+---
+
+## Phase 10 — Spring Boot REST API
+
+- [x] `GET /api/v1/health`
+- [x] Baseline CORS + default-deny security
+- [ ] `POST /api/v1/discovery`
+- [ ] `POST /api/v1/routes/compare`
+- [ ] `GET /api/v1/places/{placeId}`
+- [ ] `GET/POST /api/v1/saved-places`
+- [ ] `DELETE /api/v1/saved-places/{id}`
+- [ ] `GET /api/v1/history`
+- [ ] Request/response DTOs, validation, error envelope, logging, timeouts,
+      correct status codes
+- [ ] Never expose raw provider responses
+
+**Exit criteria:** every documented endpoint behaves as specified, including error
+paths.
+
+---
+
+## Phase 11 — API keys and environment configuration
+
+- [x] Public frontend template: `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`,
+      `VITE_SUPABASE_ANON_KEY`
+- [x] Backend template: `SERVER_PORT`, `GOOGLE_MAPS_API_KEY`, `SUPABASE_DB_*`,
+      `SUPABASE_JWT_ISSUER_URI`
+- [x] `.env` files git-ignored; no real credentials committed
+- [x] Documented that every `VITE_` value is public
+- [ ] Configure real values in hosting dashboards (Phase 13)
+
+**Exit criteria:** a fresh clone can be configured from the templates without reading
+source code.
+
+---
+
+## Phase 12 — Testing
+
+- [x] Existing backend tests: context load + health controller
+- [x] Frontend smoke suite previously run manually (navigation, validation,
+      responsive layout, geolocation, API states)
+- [ ] Frontend Vitest + React Testing Library tests
+- [ ] Backend discovery/routes/recommendation/validation/auth tests (JUnit 5,
+      Mockito, Spring Boot Test)
+- [ ] Database tests: creation, insertion, duplicates, isolation, access control
+- [ ] Run every test suite in CI or locally before the next phase
+
+**Exit criteria:** tests actually executed and passing; no unverified “it works”.
+
+---
+
+## Phase 13 — Deployment
+
+- [ ] Frontend on Vercel (API URL, Supabase URL + anon key)
+- [ ] Backend on Render or another Java host (`GOOGLE_MAPS_API_KEY`,
+      `SUPABASE_DB_*`, `SUPABASE_JWT_ISSUER_URI`, production CORS origin)
+- [ ] Supabase hosted PostgreSQL; migrations applied
+- [ ] Verify production database isolation and HTTPS on every hop
+- [ ] Update README with live URLs
+
+**Exit criteria:** the app is publicly reachable and user isolation is verified in
+production.
+
+---
+
+## Phase 14 — Development rules
+
+- [ ] Inspect the repo before changes; never destroy working code without explaining
+- [ ] One feature at a time; explain multi-file changes
+- [ ] Beginner-friendly explanations; clean TypeScript without unnecessary `any`
+- [ ] No hardcoded keys; no fabricated restaurants, prices, routes or scores
+- [ ] Guest discovery stays login-free
+- [ ] Fix builds/errors before continuing
+- [ ] Commit working milestones; update README when setup changes
+- [ ] Use current official docs for APIs/pricing
+- [ ] Do not claim deployment/integration/testing is complete unless verified
+
+**Exit criteria:** every phase above was delivered under these rules.
 
 ---
 

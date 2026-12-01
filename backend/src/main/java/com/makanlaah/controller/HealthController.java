@@ -20,7 +20,11 @@ public class HealthController {
 		this.version = version;
 	}
 
-	@GetMapping("/health")
+	/**
+	 * Canonical path is {@code /api/v1/health}. {@code /api/health} is kept as a
+	 * legacy alias so existing deployment health checks keep working.
+	 */
+	@GetMapping({"/v1/health", "/health"})
 	public HealthResponse health() {
 		return new HealthResponse("ok", "makan-laah-api", this.version, Instant.now());
 	}
