@@ -1,4 +1,4 @@
-# Supabase setup (Phase 3)
+# Supabase setup (Phase 5)
 
 You create the Supabase project. **Never paste secrets into chat, issues or commits.**
 Everything below goes into `backend/.env` (git-ignored) or the Supabase dashboard.
@@ -48,7 +48,7 @@ SPRING_DATASOURCE_PASSWORD=<YOUR-DB-PASSWORD>
 | `anon` public key  | `VITE_SUPABASE_ANON_KEY` (frontend)    | ✅ yes            |
 | `service_role` key | **Nowhere in the frontend.** Not needed for our JPA setup | ❌ never      |
 
-Our backend talks to Postgres directly via JDBC and validates Supabase JWTs in Phase 6,
+Our backend talks to Postgres directly via JDBC and validates Supabase JWTs in Phase 8,
 so we do **not** need the service-role key at all. If a tutorial tells you to put it in
 the browser, that tutorial is unsafe.
 
@@ -75,7 +75,7 @@ git check-ignore -v backend\.env
 # should print a .gitignore rule; if it prints nothing, STOP and tell me.
 ```
 
-## 5. Google Cloud (needed in Phase 4 — can do now)
+## 5. Google Cloud (needed in Phase 6–7 — can do now)
 
 1. Create/select a Google Cloud project.
 2. **APIs & Services → Library** → enable:

@@ -2,7 +2,7 @@
 
 > **Find food. Compare journeys. Choose your makan.**
 
-**IlmuCode Hackathon project** · Status: **Phase 2 complete — app skeleton runs end-to-end**
+**IlmuCode Hackathon project** · Status: **Phase 4 complete — architecture & structure implemented**
 
 ---
 
@@ -107,27 +107,50 @@ Google Places API (New) / Google Routes API  ◄── server-side calls only
 
 **Key security rule:** Google API keys live **only on the backend**. The frontend must never call Google APIs directly with a secret key.
 
+📐 Full system design, trust boundaries and request flows: [`docs/architecture.md`](docs/architecture.md).
+
 ---
 
 ## Repository structure
 
 ```
 .
-├── frontend/                 # React + TypeScript + Vite + Bootstrap 5
+├── frontend/                 # React 19 + TypeScript + Vite 8 + Bootstrap 5
 │   ├── src/
-│   │   ├── components/       # Navbar, API health badge
+│   │   ├── components/       # Shared UI (navbar, health badge)
 │   │   ├── pages/            # Home, 404
-│   │   ├── lib/api.ts        # Typed API client
+│   │   ├── routes/           # AppRoutes — single route table
+│   │   ├── services/         # Typed HTTP calls to Spring
+│   │   ├── features/         # Vertical slices (discovery, journey, saved)
+│   │   ├── hooks/            # useHealth
+│   │   ├── lib/              # env + pure helpers
+│   │   ├── types/            # Shared TypeScript contracts
+│   │   ├── styles/           # global.css + design tokens
+│   │   ├── App.tsx
 │   │   └── main.tsx
 │   └── .env.example
 ├── backend/                  # Spring Boot 4.2 + Java 21 + Maven
-│   ├── src/main/java/com/makanlaah/api/
-│   │   ├── config/           # Security + CORS
-│   │   └── health/           # GET /api/health
+│   ├── src/main/java/com/makanlaah/
+│   │   ├── config/           # CORS
+│   │   ├── controller/       # GET /api/health
+│   │   ├── service/          # Business logic (Phase 6+)
+│   │   ├── client/           # Google API clients (Phase 6+)
+│   │   ├── dto/              # API response records
+│   │   ├── entity/           # JPA entities (Phase 5)
+│   │   ├── repository/       # Spring Data repositories (Phase 5)
+│   │   ├── security/         # Default-deny + JWT (Phase 8)
+│   │   ├── exception/        # Error handling (Phase 6)
+│   │   └── MakanLaahApplication.java
+│   ├── src/main/resources/
+│   │   ├── application.yml
+│   │   └── db/migration/     # Flyway (Phase 5)
 │   ├── src/test/
 │   ├── mvnw / mvnw.cmd       # Maven wrapper (no global Maven needed)
 │   └── .env.example
 ├── docs/
+│   ├── architecture.md       # System design + trust boundaries
+│   ├── api-documentation.md  # Endpoints + planned contracts
+│   ├── setup-guide.md        # Local setup + troubleshooting
 │   ├── project-brief.md      # Problem, users, scope, non-goals, risks
 │   ├── roadmap.md            # Staged build plan
 │   ├── supabase-setup.md     # Project setup + secret-handling rules
@@ -142,6 +165,8 @@ Google Places API (New) / Google Routes API  ◄── server-side calls only
 ---
 
 ## Getting started
+
+> Full instructions and troubleshooting: [`docs/setup-guide.md`](docs/setup-guide.md).
 
 ```bash
 git clone https://github.com/Xiaowei-419/MAKAN-LAAH.git
@@ -181,7 +206,7 @@ Open http://localhost:5173 — the home page should show **“API connected”**
 - **Node.js** 20+ (local: v26.13.0)
 - **Java 21 LTS** (local: Temurin 21.0.13)
 - **Maven** — not required, the `mvnw` wrapper handles it
-- **Supabase / PostgreSQL** — added in Phase 3
+- **Supabase / PostgreSQL** — added in Phase 5
 
 ---
 
@@ -211,7 +236,7 @@ Only **placeholder** templates are committed. Real values live in `frontend/.env
 
 ## Roadmap
 
-See [`docs/roadmap.md`](docs/roadmap.md). Current position: **Phase 3 — database & data model**.
+See [`docs/roadmap.md`](docs/roadmap.md). Current position: **Phase 5 — database & data model**.
 
 ---
 

@@ -4,7 +4,8 @@
 Every phase ends with a working app, tests passing, and a meaningful commit.
 
 > Stack is fixed in [`decisions/0001-tech-stack.md`](decisions/0001-tech-stack.md).
-> Scope and rules live in [`project-brief.md`](project-brief.md).
+> Scope lives in [`project-brief.md`](project-brief.md); system design in
+> [`architecture.md`](architecture.md).
 
 ---
 
@@ -16,7 +17,7 @@ Every phase ends with a working app, tests passing, and a meaningful commit.
 
 ---
 
-## Phase 1 — Product definition & architecture ✅ (mostly)
+## Phase 1 — Product definition ✅ (mostly)
 
 - [x] Problem statement, target users, differentiator
 - [x] MVP vs. out-of-scope features
@@ -30,12 +31,11 @@ Every phase ends with a working app, tests passing, and a meaningful commit.
 
 ---
 
-## Phase 2 — Project skeleton (no business features) ✅
+## Phase 2 — Project skeleton ✅
 
 **Backend**
 
-- [x] Generate Spring Boot 4.2 project (Java 21, Maven) with Web, Validation,
-      Security and OAuth2 Resource Server
+- [x] Spring Boot 4.2 on Java 21, Maven wrapper
 - [x] `GET /api/health` returning app status/version
 - [x] CORS for `localhost:5173` and `127.0.0.1:5173`
 - [x] Default-deny security; public health endpoint
@@ -43,32 +43,59 @@ Every phase ends with a working app, tests passing, and a meaningful commit.
 
 **Frontend**
 
-- [x] Scaffold Vite + React 19 + TypeScript
-- [x] Bootstrap 5, Bootstrap Icons, React Router
+- [x] Vite + React 19 + TypeScript, Bootstrap 5, React Router
 - [x] Mobile-first shell: navbar, hero, how-it-works, footer, 404
-- [x] Typed API client + live health badge (connected/offline with retry)
+- [x] Typed API service + live health badge (timeout and retry)
 
-**Exit criteria met:** `npm run dev` and `./mvnw spring-boot:run` both work; the
-frontend reaches the backend health endpoint; build and lint are clean.
+**Exit criteria met:** both apps run locally; the frontend reaches the backend.
 
 ---
 
-## Phase 3 — Database & data model ⬅️ next
+## Phase 3 — System architecture ✅
 
-- [ ] Create Supabase project per [`supabase-setup.md`](supabase-setup.md); store credentials **locally only**
+- [x] Document the request flows and trust boundaries in [`architecture.md`](architecture.md)
+- [x] Define module responsibilities for frontend and backend
+- [x] Enforce backend-only Google API access (keys never in React)
+- [x] Keep one modular Spring Boot application (no microservices)
+- [x] Design the recommendation engine as an explainable service module
+- [x] Define guest-first access rules
+
+**Exit criteria met:** every teammate can point to where a request is handled and where
+secrets live.
+
+---
+
+## Phase 4 — GitHub project structure ✅
+
+- [x] Frontend folders: `components`, `pages`, `routes`, `services`, `features`,
+      `hooks`, `lib`, `types`, `styles`
+- [x] Backend packages under `com.makanlaah`: `config`, `controller`, `service`,
+      `client`, `dto`, `entity`, `repository`, `security`, `exception`
+- [x] Docs: architecture, API documentation, setup guide
+- [x] Re-verify backend tests, frontend lint/build
+
+**Exit criteria met:** structure matches the agreed tree; both apps still run.
+
+---
+
+## Phase 5 — Database & data model ⬅️ next
+
+- [ ] Create Supabase project per [`supabase-setup.md`](supabase-setup.md); credentials **locally only**
+- [ ] Add JPA, Flyway and PostgreSQL driver to the backend
 - [ ] Flyway `V1__init.sql`: `profiles`, `saved_restaurants`, `user_preferences`,
       `search_history`
 - [ ] JPA entities + repositories; run migrations against Supabase
-- [ ] Seed/demo strategy (deterministic fixture data where useful)
+- [ ] Seed/demo strategy (deterministic fixtures where useful)
 
-**Exit criteria:** migrations apply cleanly; a test endpoint reads one table.
+**Exit criteria:** migrations apply cleanly; a repository test reads one table.
 
 ---
 
-## Phase 4 — Discovery (Places API)
+## Phase 6 — Discovery (Places API)
 
-- [ ] Backend endpoint: nearby search proxy with input validation
+- [ ] Backend `PlaceClient` + `/api/places/nearby` proxy with validation
 - [ ] Response DTOs (never leak raw Google payloads)
+- [ ] Recommendation engine v1 (budget + rating + distance)
 - [ ] Frontend: location capture/fallback, results grid, price + rating + distance
 - [ ] Filters: budget, category, open-now (if available)
 - [ ] Loading / empty / error states
@@ -77,19 +104,20 @@ frontend reaches the backend health endpoint; build and lint are clean.
 
 ---
 
-## Phase 5 — Journey comparison (Routes API)
+## Phase 7 — Journey comparison (Routes API)
 
-- [ ] Backend endpoint: compare walking/driving/transit for one destination
+- [ ] Backend `RouteClient` + `/api/routes/compare`
+- [ ] Compare walking / driving / transit in parallel with timeouts
 - [ ] Normalise route summaries (duration, distance, key steps)
 - [ ] Frontend: transport toggle + side-by-side comparison card
-- [ ] Explainable recommendation score (budget + time + rating)
+- [ ] Add travel time to the recommendation score with reasons
 - [ ] Graceful fallback when a mode has no route
 
 **Exit criteria:** judge can compare all three modes for one restaurant.
 
 ---
 
-## Phase 6 — Accounts, saved places & preferences
+## Phase 8 — Accounts, saved places & preferences
 
 > Auth UX is **to be decided** (email OTP vs. Google). Guest browsing must keep working.
 
@@ -103,7 +131,7 @@ frontend reaches the backend health endpoint; build and lint are clean.
 
 ---
 
-## Phase 7 — Hardening, deployment & demo
+## Phase 9 — Hardening, deployment & demo
 
 - [ ] Backend unit/integration tests for critical paths
 - [ ] Frontend smoke tests + accessibility pass (keyboard, labels, contrast)

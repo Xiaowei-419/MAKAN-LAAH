@@ -1,0 +1,219 @@
+# MAKAN LAAH! — System Architecture
+
+- **Status:** agreed design; Phase 4 structure implemented. Only `GET /api/health` is
+  live today — discovery, routes and auth are planned (see [`roadmap.md`](roadmap.md)).
+- **Decision record:** [`decisions/0001-tech-stack.md`](decisions/0001-tech-stack.md)
+
+---
+
+## 1. High-level diagram
+
+```
+USER
+ |
+ v
+REACT + TYPESCRIPT FRONTEND            (Vite + Bootstrap 5, Vercel)
+ |  HTTPS REST API / JSON
+ v
+JAVA SPRING BOOT BACKEND               (one modular app, Render)
+ |---------------------------|
+ |                           |
+ v                           v
+GOOGLE PLACES API        GOOGLE ROUTES API
+ |                           |
+ v                           v
+NEARBY FOOD DATA        WALK / DRIVE / TRANSIT
+ |                           |
+ +-------------+-------------+
+               v
+       RECOMMENDATION ENGINE           (Spring service, explainable)
+               |
+               v
+       SUPABASE POSTGRESQL              (application-owned data)
+
+React frontend  <── Supabase Auth (JWT) ──>  Spring validates the JWT
+```
+
+**No microservices.** One Spring Boot process contains the web layer, integrations,
+recommendation logic and persistence. Modules are Java packages, not services.
+
+---
+
+## 2. Trust and security boundaries
+
+| Boundary | Rule |
+| -------- | ---- |
+| Browser → Spring | Only HTTPS JSON. Input is untrusted and validated with Jakarta Validation. |
+| React → Google | **Forbidden.** React never holds a Google server key or calls Google directly. |
+| Spring → Google | Server-side only; keys come from backend environment variables. |
+| Spring → Supabase Postgres | JDBC over TLS as the application database user. |
+| React → Supabase Auth | Public project URL + anon key only, used for sign-in and session tokens. |
+| React → Supabase tables | Not used. Application data is read/written through Spring. |
+
+Because the frontend never queries Postgres directly, **authorization is enforced in
+Spring Security**. Supabase Row Level Security is defence-in-depth, not our primary
+access control. `service_role` keys are not needed and must never reach the browser.
+
+Other rules:
+
+- Default-deny security: every endpoint must be explicitly made public.
+- Only health and (later) discovery endpoints are public; personal endpoints require a
+  valid Supabase JWT.
+- Errors never expose stack traces, SQL or provider secrets.
+- Logs never contain API keys, JWTs or full provider payloads.
+
+---
+
+## 3. Backend modules (`backend/src/main/java/com/makanlaah`)
+
+| Package | Responsibility | Status |
+| ------- | -------------- | ------ |
+| `controller` | HTTP endpoints, request binding, response codes. No business logic. | Health live |
+| `service` | Business orchestration: discovery, journey comparison, recommendation. | Package ready |
+| `service.recommendation` | Deterministic scoring + reasons (Phase 6). | Planned |
+| `client` | Google Places / Routes HTTP clients, timeouts, provider error mapping. | Package ready |
+| `dto` | API request/response records. Never expose provider payloads or entities. | Health live |
+| `entity` | JPA entities mirroring the Flyway schema. | Phase 5 |
+| `repository` | Spring Data JPA interfaces, called only by services. | Phase 5 |
+| `security` | Security filter chain, JWT validation (Phase 8). | Baseline live |
+| `config` | CORS and other infrastructure configuration. | CORS live |
+| `exception` | Domain errors + `@RestControllerAdvice`, stable JSON error shape. | Phase 6 |
+
+Layering rule: `controller → service → client / repository`. A controller never calls a
+client or repository directly; a client never writes to the database.
+
+### Why these packages exist now
+
+Phase 4 creates the packages (with `package-info.java`) so the architecture is visible
+and enforced by review. Empty packages contain no placeholder logic; code arrives with
+the feature that needs it.
+
+---
+
+## 4. Frontend modules (`frontend/src`)
+
+| Folder | Responsibility |
+| ------ | -------------- |
+| `pages/` | Route-level screens (Home, 404; later Discover, Results, Detail). |
+| `routes/` | Route table (`AppRoutes.tsx`) — the only place paths are declared. |
+| `components/` | Shared presentational UI (navbar, status badge, cards). |
+| `features/` | Vertical slices (discovery, journey, saved), each self-contained. |
+| `services/` | Typed HTTP calls to Spring. The only place `fetch` is used. |
+| `hooks/` | Reusable stateful logic (`useHealth`); no JSX. |
+| `lib/` | Pure helpers and configuration (`env.ts`). |
+| `types/` | Shared TypeScript contracts mirroring backend DTOs. |
+| `styles/` | Global CSS and design tokens. |
+
+Rules:
+
+- Components never hardcode API URLs; they call `services/` which uses `lib/env.ts`.
+- No Google SDK, key or direct Google request in the frontend bundle.
+- Types are explicit; no `any` in feature code.
+
+---
+
+## 5. Request flows
+
+### 5.1 Guest discovery (Phase 6)
+
+```
+Browser
+  → GET /api/places/nearby?lat&lng&radius&budget&category
+  → PlaceController (validates query)
+  → DiscoveryService
+      → PlaceClient → Google Places API (New) Nearby Search
+      → RecommendationService scores each place (budget, rating, distance)
+  → NearbyPlaceResponse[]
+Browser renders results (no auth required)
+```
+
+No Google key or raw Google JSON crosses to the browser. Caching of place data respects
+Google's caching and attribution terms.
+
+### 5.2 Journey comparison (Phase 7)
+
+```
+Browser
+  → GET /api/routes/compare?originLat&originLng&destLat&destLng
+  → RouteController
+  → JourneyService calls RouteClient for walking, driving and transit
+  → normalise to { mode, durationSeconds, distanceMeters, steps, available }
+Browser shows three cards side by side
+```
+
+Modes run concurrently with per-call timeouts. A missing transit route returns
+`available: false` with a message — it must not fail the whole response.
+
+### 5.3 Signed-in saved place (Phase 8)
+
+```
+Browser signs in with Supabase Auth → receives access token (JWT)
+Browser → POST /api/saved  (Authorization: Bearer <token>)
+  → SecurityConfig validates signature + issuer + expiry via Supabase JWKS
+  → SavedPlaceController extracts user id from the token subject
+  → SavedPlaceService → SavedPlaceRepository → Supabase PostgreSQL
+```
+
+Guest users skip this path entirely. Discovery stays public.
+
+---
+
+## 6. Recommendation engine (Phase 6–7)
+
+Design goals: **explainable, deterministic, cheap**.
+
+Inputs per place:
+
+- budget fit (price level vs. user band),
+- rating and rating count,
+- straight-line or walking distance,
+- journey convenience once Routes data exists (walk / drive / transit duration).
+
+Output:
+
+```json
+{
+  "score": 0.82,
+  "reasons": ["RM 10–20 fits your budget", "8 min walk", "4.5★ from 120 reviews"]
+}
+```
+
+Rules:
+
+- Weights live in one class and are unit-tested; no black-box ML.
+- Every score must be explainable in one sentence for the demo.
+- Missing inputs degrade gracefully (score with available factors, never crash).
+
+---
+
+## 7. Non-functional requirements
+
+| Concern | Decision |
+| ------- | -------- |
+| Availability | Single backend instance is acceptable for the MVP. |
+| Timeouts | Every outbound call has a bounded timeout; failures map to clear API errors. |
+| Performance | DB queries indexed; external results limited/paginated; no N+1 queries. |
+| Observability | Spring logs request ids and provider latency; no secrets in logs. |
+| Accessibility | Semantic HTML, labels, keyboard navigation, visible focus. |
+| Mobile | Mobile-first at 360 px and up. |
+| Secrets | Backend env vars only; `.env.example` contains placeholders. |
+
+---
+
+## 8. Explicit non-goals
+
+- Microservices, message queues or service discovery.
+- Real payments, ordering or delivery.
+- User-written reviews/ratings in the MVP.
+- Native mobile apps.
+- Direct browser access to Google APIs or Supabase tables.
+- Storing Google place data beyond what their terms allow.
+
+---
+
+## 9. Change process
+
+1. Propose the change in an ADR under `docs/decisions/`.
+2. Update this document and affected DTO/API docs.
+3. Implement in a feature branch with tests.
+4. Keep `main` deployable after every merge.
