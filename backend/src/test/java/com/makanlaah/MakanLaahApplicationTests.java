@@ -1,10 +1,10 @@
-package com.makanlaah.api;
+package com.makanlaah;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class MakanLaahApiApplicationTests {
+class MakanLaahApplicationTests {
 
 	@Test
 	void contextLoads() {

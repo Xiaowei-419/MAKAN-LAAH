@@ -1,9 +1,10 @@
-package com.makanlaah.api.health;
+package com.makanlaah.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import org.junit.jupiter.api.Test;
+import com.makanlaah.dto.HealthResponse;
 
 class HealthControllerTest {
 
@@ -11,7 +12,7 @@ class HealthControllerTest {
 	void healthReportsOkAndServiceName() {
 		HealthController controller = new HealthController("0.0.1-SNAPSHOT");
 
-		HealthController.HealthResponse response = controller.health();
+		HealthResponse response = controller.health();
 
 		assertEquals("ok", response.status());
 		assertEquals("makan-laah-api", response.service());

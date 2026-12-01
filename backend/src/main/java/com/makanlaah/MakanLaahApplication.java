@@ -1,13 +1,13 @@
-package com.makanlaah.api;
+package com.makanlaah;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class MakanLaahApiApplication {
+public class MakanLaahApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(MakanLaahApiApplication.class, args);
+		SpringApplication.run(MakanLaahApplication.class, args);
 	}
 
 }
