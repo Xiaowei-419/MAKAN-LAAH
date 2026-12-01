@@ -18,6 +18,13 @@ build/
 .turbo/
 .vercel/
 
+# ── Java / Maven ─────────────────────────────────────────────
+target/
+*.class
+hs_err_pid*
+replay_pid*
+.mvn/timing.properties
+
 # ── Environment & secrets ────────────────────────────────────
 # Never commit real credentials. Keep the example file.
 .env
@@ -46,6 +53,7 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json
 *.swp
+*.iml
 
 # ── Misc ─────────────────────────────────────────────────────
 .eslintcache
