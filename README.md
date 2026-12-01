@@ -2,7 +2,7 @@
 
 > **Find food. Compare journeys. Choose your makan.**
 
-**IlmuCode Hackathon project** · Status: **Phase 0 complete — foundation ready**
+**IlmuCode Hackathon project** · Status: **Phase 2 complete — app skeleton runs end-to-end**
 
 ---
 
@@ -113,9 +113,19 @@ Google Places API (New) / Google Routes API  ◄── server-side calls only
 
 ```
 .
-├── frontend/                 # React + TypeScript + Vite (Phase 2)
+├── frontend/                 # React + TypeScript + Vite + Bootstrap 5
+│   ├── src/
+│   │   ├── components/       # Navbar, API health badge
+│   │   ├── pages/            # Home, 404
+│   │   ├── lib/api.ts        # Typed API client
+│   │   └── main.tsx
 │   └── .env.example
-├── backend/                  # Spring Boot + Maven (Phase 2)
+├── backend/                  # Spring Boot 4.2 + Java 21 + Maven
+│   ├── src/main/java/com/makanlaah/api/
+│   │   ├── config/           # Security + CORS
+│   │   └── health/           # GET /api/health
+│   ├── src/test/
+│   ├── mvnw / mvnw.cmd       # Maven wrapper (no global Maven needed)
 │   └── .env.example
 ├── docs/
 │   ├── project-brief.md      # Problem, users, scope, non-goals, risks
@@ -128,8 +138,6 @@ Google Places API (New) / Google Routes API  ◄── server-side calls only
 └── README.md
 ```
 
-> `frontend/` and `backend/` contain only their `.env.example` files for now; the scaffolds land in **Phase 2**.
-
 ---
 
 ## Getting started
@@ -139,29 +147,40 @@ git clone https://github.com/Xiaowei-419/MAKAN-LAAH.git
 cd MAKAN-LAAH
 ```
 
-### Frontend (coming in Phase 2)
+### Frontend
 
 ```bash
 cd frontend
-cp .env.example .env.local     # then fill in values
+cp .env.example .env.local     # optional for local dev (defaults to :8080)
 npm install
 npm run dev                    # http://localhost:5173
 ```
 
-### Backend (coming in Phase 2)
+### Backend
+
+Requires **Java 21**. The committed Maven wrapper downloads Maven for you.
 
 ```bash
 cd backend
-cp .env.example .env           # then fill in values
+cp .env.example .env           # not required yet — no database in Phase 2
 ./mvnw spring-boot:run         # http://localhost:8080
 ```
+
+Verify the API:
+
+```bash
+curl http://localhost:8080/api/health
+# {"status":"ok","service":"makan-laah-api","version":"0.0.1-SNAPSHOT", ...}
+```
+
+Open http://localhost:5173 — the home page should show **“API connected”**.
 
 ### Requirements
 
 - **Node.js** 20+ (local: v26.13.0)
-- **Java 21 LTS**
-- **Maven** (or use the committed `mvnw` wrapper)
-- **PostgreSQL** access via a Supabase project
+- **Java 21 LTS** (local: Temurin 21.0.13)
+- **Maven** — not required, the `mvnw` wrapper handles it
+- **Supabase / PostgreSQL** — added in Phase 3
 
 ---
 
@@ -191,7 +210,7 @@ Only **placeholder** templates are committed. Real values live in `frontend/.env
 
 ## Roadmap
 
-See [`docs/roadmap.md`](docs/roadmap.md). Current position: **Phase 1 — product definition & architecture**.
+See [`docs/roadmap.md`](docs/roadmap.md). Current position: **Phase 3 — database & data model**.
 
 ---
 

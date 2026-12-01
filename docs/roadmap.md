@@ -30,28 +30,30 @@ Every phase ends with a working app, tests passing, and a meaningful commit.
 
 ---
 
-## Phase 2 — Project skeleton (no business features) ⬅️ next
+## Phase 2 — Project skeleton (no business features) ✅
 
 **Backend**
 
-- [ ] Generate Spring Boot 4.2 project (Java 21, Maven) with Web, Validation, JPA,
-      Security, OAuth2 Resource Server, PostgreSQL, Flyway
-- [ ] Add `GET /api/health` returning app status/version
-- [ ] Configure CORS for the Vite dev origin
-- [ ] Load config from environment variables; fail fast on missing required values
+- [x] Generate Spring Boot 4.2 project (Java 21, Maven) with Web, Validation,
+      Security and OAuth2 Resource Server
+- [x] `GET /api/health` returning app status/version
+- [x] CORS for `localhost:5173` and `127.0.0.1:5173`
+- [x] Default-deny security; public health endpoint
+- [x] Environment-driven config (`SERVER_PORT`, `CORS_ALLOWED_ORIGINS`)
 
 **Frontend**
 
-- [ ] Scaffold Vite + React + TypeScript
-- [ ] Add Bootstrap 5, React Router, base layout and mobile-first shell
-- [ ] API client hitting `GET /api/health`; show "connected" state
+- [x] Scaffold Vite + React 19 + TypeScript
+- [x] Bootstrap 5, Bootstrap Icons, React Router
+- [x] Mobile-first shell: navbar, hero, how-it-works, footer, 404
+- [x] Typed API client + live health badge (connected/offline with retry)
 
-**Exit criteria:** `npm run dev` and `./mvnw spring-boot:run` both work; frontend can
-reach the backend health endpoint; one commit per concern.
+**Exit criteria met:** `npm run dev` and `./mvnw spring-boot:run` both work; the
+frontend reaches the backend health endpoint; build and lint are clean.
 
 ---
 
-## Phase 3 — Database & data model
+## Phase 3 — Database & data model ⬅️ next
 
 - [ ] Create Supabase project; store credentials **locally only**
 - [ ] Flyway `V1__init.sql`: `profiles`, `saved_restaurants`, `user_preferences`,
