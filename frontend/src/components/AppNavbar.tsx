@@ -33,7 +33,7 @@ export default function AppNavbar() {
           </span>
         </Link>
 
-        <span className="badge rounded-pill ml-phase-badge">Phase 2 · Skeleton</span>
+        <span className="badge rounded-pill ml-phase-badge">Phase 4 · Structure</span>
       </nav>
     </header>
   )

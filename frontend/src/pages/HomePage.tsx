@@ -65,7 +65,7 @@ export default function HomePage() {
                   type="button"
                   className="btn btn-outline-dark btn-lg px-4"
                   disabled
-                  title="Discovery arrives in Phase 4"
+                  title="Discovery arrives in Phase 6"
                 >
                   Discover nearby
                 </button>

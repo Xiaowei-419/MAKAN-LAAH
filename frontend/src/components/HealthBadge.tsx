@@ -1,46 +1,7 @@
-import { useEffect, useState } from 'react'
-import { getHealth, type HealthResponse } from '../lib/api'
-
-type HealthState =
-  | { status: 'checking' }
-  | { status: 'online'; data: HealthResponse }
-  | { status: 'offline'; reason: string }
+import { useHealth } from '../hooks/useHealth'
 
 export default function HealthBadge() {
-  const [state, setState] = useState<HealthState>({ status: 'checking' })
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    let active = true
-    const controller = new AbortController()
-    const timeout = window.setTimeout(() => controller.abort(), 5000)
-
-    getHealth(controller.signal)
-      .then((data) => {
-        if (active) {
-          setState({ status: 'online', data })
-        }
-      })
-      .catch((error: unknown) => {
-        if (!active) {
-          return
-        }
-        const reason = error instanceof Error ? error.message : 'Unknown error'
-        setState({ status: 'offline', reason })
-      })
-      .finally(() => window.clearTimeout(timeout))
-
-    return () => {
-      active = false
-      window.clearTimeout(timeout)
-      controller.abort()
-    }
-  }, [attempt])
-
-  function retry() {
-    setState({ status: 'checking' })
-    setAttempt((value) => value + 1)
-  }
+  const { state, retry } = useHealth()
 
   return (
     <div className="ml-status-card" role="status" aria-live="polite">
@@ -70,11 +31,7 @@ export default function HealthBadge() {
               <p className="small mb-2">
                 Start the backend with <code>./mvnw spring-boot:run</code>.
               </p>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-dark"
-                onClick={retry}
-              >
+              <button type="button" className="btn btn-sm btn-outline-dark" onClick={retry}>
                 Retry
               </button>
             </>

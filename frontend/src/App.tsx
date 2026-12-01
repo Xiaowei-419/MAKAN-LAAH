@@ -1,7 +1,5 @@
-import { Route, Routes } from 'react-router-dom'
 import AppNavbar from './components/AppNavbar'
-import HomePage from './pages/HomePage'
-import NotFoundPage from './pages/NotFoundPage'
+import AppRoutes from './routes/AppRoutes'
 
 function App() {
   return (
@@ -13,10 +11,7 @@ function App() {
       <AppNavbar />
 
       <main id="main" className="flex-grow-1">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        <AppRoutes />
       </main>
 
       <footer className="ml-footer">
