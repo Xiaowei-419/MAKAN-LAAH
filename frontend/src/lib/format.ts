@@ -1,0 +1,95 @@
+const PRICE_LEVEL_LABELS: Record<number, string> = {
+  1: 'Inexpensive',
+  2: 'Moderate',
+  3: 'Expensive',
+  4: 'Very expensive',
+}
+
+export function formatDistance(meters?: number | null): string | null {
+  if (meters === null || meters === undefined || !Number.isFinite(meters)) {
+    return null
+  }
+  if (meters < 1000) {
+    return `${Math.round(meters)} m`
+  }
+  const km = meters / 1000
+  return `${km >= 10 ? Math.round(km) : km.toFixed(1)} km`
+}
+
+export function formatDuration(seconds?: number | null): string | null {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) {
+    return null
+  }
+  const totalMinutes = Math.round(seconds / 60)
+  if (totalMinutes < 1) {
+    return '< 1 min'
+  }
+  if (totalMinutes < 60) {
+    return `${totalMinutes} min`
+  }
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+  return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`
+}
+
+export function formatRating(rating?: number | null): string | null {
+  if (rating === null || rating === undefined || !Number.isFinite(rating)) {
+    return null
+  }
+  return rating.toFixed(1)
+}
+
+export function formatReviewCount(count?: number | null): string | null {
+  if (count === null || count === undefined || !Number.isFinite(count)) {
+    return null
+  }
+  return new Intl.NumberFormat('en-MY').format(count)
+}
+
+export function formatPriceLevel(level?: number | null): string | null {
+  if (level === null || level === undefined) {
+    return null
+  }
+  return PRICE_LEVEL_LABELS[level] ?? null
+}
+
+/** Accepts both 0–1 (planned contract) and 0–100 scores. */
+export function formatScore(score?: number | null): string | null {
+  if (score === null || score === undefined || !Number.isFinite(score)) {
+    return null
+  }
+  const percent = score <= 1 ? score * 100 : score
+  return `${Math.round(percent)}% match`
+}
+
+/** Turns `malaysian_restaurant` into `Malaysian Restaurant` for display. */
+export function humanizeCategory(category?: string | null): string | null {
+  if (!category) {
+    return null
+  }
+  return category
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (character) => character.toUpperCase())
+}
+
+export function formatOpeningState(openNow?: boolean | null): string | null {
+  if (openNow === null || openNow === undefined) {
+    return null
+  }
+  return openNow ? 'Open now' : 'Closed now'
+}
+
+export function displayNameFromEmail(email?: string | null): string {
+  if (!email) {
+    return 'Friend'
+  }
+  const local = email.split('@')[0] ?? ''
+  if (!local) {
+    return 'Friend'
+  }
+  return local
+    .split(/[._-]/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
+}
