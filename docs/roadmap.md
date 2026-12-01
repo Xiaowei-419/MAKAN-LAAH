@@ -55,7 +55,7 @@ frontend reaches the backend health endpoint; build and lint are clean.
 
 ## Phase 3 — Database & data model ⬅️ next
 
-- [ ] Create Supabase project; store credentials **locally only**
+- [ ] Create Supabase project per [`supabase-setup.md`](supabase-setup.md); store credentials **locally only**
 - [ ] Flyway `V1__init.sql`: `profiles`, `saved_restaurants`, `user_preferences`,
       `search_history`
 - [ ] JPA entities + repositories; run migrations against Supabase

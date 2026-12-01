@@ -130,6 +130,7 @@ Google Places API (New) / Google Routes API  ◄── server-side calls only
 ├── docs/
 │   ├── project-brief.md      # Problem, users, scope, non-goals, risks
 │   ├── roadmap.md            # Staged build plan
+│   ├── supabase-setup.md     # Project setup + secret-handling rules
 │   └── decisions/
 │       └── 0001-tech-stack.md
 ├── .editorconfig
