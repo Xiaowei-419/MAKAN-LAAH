@@ -1,0 +1,306 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import LocationSearch from '../components/LocationSearch'
+import { numberParam } from '../lib/query'
+import {
+  BUDGET_OPTIONS,
+  CATEGORY_OPTIONS,
+  DEFAULT_RADIUS_METERS,
+  RADIUS_OPTIONS,
+  TRANSPORT_OPTIONS,
+  parseBudgetLevel,
+  parseCategoryType,
+  parseRadiusMeters,
+  parseTransportMode,
+} from '../lib/searchOptions'
+import type { SelectedLocation } from '../types/location'
+import type { TransportMode } from '../types/transport'
+
+function readInitialLocation(searchParams: URLSearchParams): SelectedLocation | null {
+  const lat = numberParam(searchParams.get('lat'))
+  const lng = numberParam(searchParams.get('lng'))
+  const label = searchParams.get('label')
+
+  if (lat === null || lng === null || !label) {
+    return null
+  }
+
+  return {
+    lat,
+    lng,
+    label,
+    source: searchParams.get('source') === 'current' ? 'current' : 'area',
+  }
+}
+
+export default function DiscoverPage() {
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
+
+  const [location, setLocation] = useState<SelectedLocation | null>(() =>
+    readInitialLocation(searchParams),
+  )
+  const [radiusMeters, setRadiusMeters] = useState<number>(() =>
+    parseRadiusMeters(searchParams.get('radiusMeters')),
+  )
+  const [budget, setBudget] = useState<number | null>(() =>
+    parseBudgetLevel(searchParams.get('budget')),
+  )
+  const [category, setCategory] = useState<string | null>(() =>
+    parseCategoryType(searchParams.get('category')),
+  )
+  const [openNow, setOpenNow] = useState<boolean>(
+    () => searchParams.get('openNow') === 'true' || searchParams.get('openNow') === '1',
+  )
+  const [transport, setTransport] = useState<TransportMode>(() =>
+    parseTransportMode(searchParams.get('transport')),
+  )
+  const [error, setError] = useState<string | null>(null)
+
+  const radiusLabel = RADIUS_OPTIONS.find((option) => option.value === radiusMeters)?.label ?? '1.5 km'
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (!location) {
+      setError('Pick a suggested area or use your current location before searching.')
+      return
+    }
+
+    setError(null)
+    const params = new URLSearchParams({
+      lat: String(location.lat),
+      lng: String(location.lng),
+      label: location.label,
+      source: location.source,
+      radiusMeters: String(radiusMeters),
+      openNow: String(openNow),
+      transport,
+    })
+
+    if (budget !== null) {
+      params.set('budget', String(budget))
+    }
+    if (category) {
+      params.set('category', category)
+    }
+
+    navigate(`/results?${params.toString()}`)
+  }
+
+  function handleReset() {
+    setLocation(null)
+    setRadiusMeters(DEFAULT_RADIUS_METERS)
+    setBudget(null)
+    setCategory(null)
+    setOpenNow(false)
+    setTransport('WALK')
+    setError(null)
+  }
+
+  return (
+    <section className="ml-page">
+      <div className="container">
+        <nav className="ml-breadcrumb" aria-label="Breadcrumb">
+          <Link to="/">Home</Link>
+          <i className="bi bi-chevron-right" aria-hidden="true"></i>
+          <span aria-current="page">Discover</span>
+        </nav>
+
+        <div className="ml-page-header">
+          <div>
+            <p className="ml-eyebrow mb-1">Discover</p>
+            <h1 className="h1 fw-bold mb-2">Tell us what you’re craving.</h1>
+            <p className="text-muted mb-0">
+              Set a starting point and the details that matter. We will search real nearby
+              places and score them for your budget and journey.
+            </p>
+          </div>
+        </div>
+
+        <div className="row g-4 g-lg-5">
+          <div className="col-lg-7">
+            <form className="ml-form-card" onSubmit={handleSubmit} noValidate>
+              <LocationSearch
+                value={location}
+                onChange={(next) => {
+                  setLocation(next)
+                  if (next) {
+                    setError(null)
+                  }
+                }}
+                label="Starting point"
+              />
+
+              <div className="row g-3 mt-1">
+                <div className="col-sm-6">
+                  <label className="form-label ml-field-label" htmlFor="discover-radius">
+                    Maximum radius
+                  </label>
+                  <select
+                    id="discover-radius"
+                    className="form-select"
+                    value={radiusMeters}
+                    onChange={(event) => setRadiusMeters(Number(event.target.value))}
+                  >
+                    {RADIUS_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="ml-field-hint mb-0">How far you are willing to go.</p>
+                </div>
+
+                <div className="col-sm-6">
+                  <label className="form-label ml-field-label" htmlFor="discover-budget">
+                    Budget preference
+                  </label>
+                  <select
+                    id="discover-budget"
+                    className="form-select"
+                    value={budget ?? ''}
+                    onChange={(event) =>
+                      setBudget(event.target.value === '' ? null : Number(event.target.value))
+                    }
+                  >
+                    {BUDGET_OPTIONS.map((option) => (
+                      <option key={option.label} value={option.value ?? ''}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="ml-field-hint mb-0">
+                    Based on Google price level, not a made-up price.
+                  </p>
+                </div>
+
+                <div className="col-sm-7">
+                  <label className="form-label ml-field-label" htmlFor="discover-category">
+                    Food type or cuisine
+                  </label>
+                  <select
+                    id="discover-category"
+                    className="form-select"
+                    value={category ?? ''}
+                    onChange={(event) => setCategory(event.target.value || null)}
+                  >
+                    {CATEGORY_OPTIONS.map((option) => (
+                      <option key={option.label} value={option.value ?? ''}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="col-sm-5 d-flex align-items-end">
+                  <div className="ml-switch w-100">
+                    <div className="form-check form-switch mb-0">
+                      <input
+                        className="form-check-input"
+                        type="checkbox"
+                        role="switch"
+                        id="discover-open-now"
+                        checked={openNow}
+                        onChange={(event) => setOpenNow(event.target.checked)}
+                      />
+                      <label className="form-check-label" htmlFor="discover-open-now">
+                        Open now only
+                      </label>
+                    </div>
+                    <p className="ml-field-hint mb-0">When the source reports opening hours.</p>
+                  </div>
+                </div>
+              </div>
+
+              <fieldset className="ml-fieldset mt-4">
+                <legend className="ml-field-label mb-2">Preferred way to get there</legend>
+                <div className="ml-segmented" role="group" aria-label="Preferred transport">
+                  {TRANSPORT_OPTIONS.map((option) => (
+                    <button
+                      type="button"
+                      key={option.value}
+                      className={`ml-segment${transport === option.value ? ' is-active' : ''}`}
+                      aria-pressed={transport === option.value}
+                      onClick={() => setTransport(option.value)}
+                    >
+                      <i className={`bi ${option.icon}`} aria-hidden="true"></i>
+                      <span>{option.label}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="ml-field-hint mb-0 mt-2">
+                  This shapes the recommendation. All three modes are still compared for each
+                  restaurant.
+                </p>
+              </fieldset>
+
+              {error && (
+                <div className="alert alert-warning py-2 small mt-4 mb-0" role="alert">
+                  {error}
+                </div>
+              )}
+
+              <div className="ml-form-actions">
+                <button type="submit" className="btn ml-btn-primary btn-lg">
+                  <i className="bi bi-search me-2" aria-hidden="true"></i>
+                  Search restaurants
+                </button>
+                <button type="button" className="btn btn-outline-dark btn-lg" onClick={handleReset}>
+                  Clear filters
+                </button>
+              </div>
+
+              <p className="ml-search-note mb-0">
+                <i className="bi bi-info-circle me-1" aria-hidden="true"></i>
+                Searching around <strong>{location?.label ?? 'your chosen area'}</strong> within{' '}
+                <strong>{radiusLabel}</strong>.
+              </p>
+            </form>
+          </div>
+
+          <div className="col-lg-5">
+            <aside className="ml-side-card">
+              <h2 className="h5 fw-bold mb-3">Search tips</h2>
+              <ul className="ml-tip-list list-unstyled mb-0">
+                <li>
+                  <i className="bi bi-geo-alt" aria-hidden="true"></i>
+                  <span>
+                    <strong>Start specific.</strong> A 1–2 km radius around a town centre
+                    usually gives better walking options.
+                  </span>
+                </li>
+                <li>
+                  <i className="bi bi-wallet2" aria-hidden="true"></i>
+                  <span>
+                    <strong>Budget is a preference.</strong> A price level narrows results; it
+                    is not an exact ringgit estimate.
+                  </span>
+                </li>
+                <li>
+                  <i className="bi bi-signpost-split" aria-hidden="true"></i>
+                  <span>
+                    <strong>Compare all three.</strong> Walking, car and public transport are
+                    shown together, including when a route is unavailable.
+                  </span>
+                </li>
+              </ul>
+            </aside>
+
+            <aside className="ml-side-card ml-side-card--accent">
+              <span className="ml-side-icon" aria-hidden="true">
+                <i className="bi bi-shield-check"></i>
+              </span>
+              <h2 className="h6 fw-bold mb-2">Honest by design</h2>
+              <p className="small mb-0">
+                We never invent a restaurant, rating, opening hour or travel time. If the
+                backend or Google data is not available, the page says so instead of filling
+                the gap with fake results.
+              </p>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

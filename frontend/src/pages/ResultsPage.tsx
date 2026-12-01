@@ -1,0 +1,272 @@
+import { useMemo } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import RestaurantCard from '../components/RestaurantCard'
+import RestaurantCardSkeleton from '../components/RestaurantCardSkeleton'
+import SetupNotice from '../components/SetupNotice'
+import StatePanel from '../components/StatePanel'
+import { useNearbySearch } from '../hooks/useNearbySearch'
+import { apiErrorStatus, friendlyApiError } from '../lib/apiError'
+import { numberParam } from '../lib/query'
+import {
+  RADIUS_OPTIONS,
+  budgetLabel,
+  categoryLabel,
+  parseBudgetLevel,
+  parseCategoryType,
+  parseRadiusMeters,
+  parseTransportMode,
+  transportOption,
+} from '../lib/searchOptions'
+import type { NearbySearchParams } from '../services/placesService'
+
+const API_DOCS_URL =
+  'https://github.com/Xiaowei-419/MAKAN-LAAH/blob/main/docs/api-documentation.md'
+
+interface ErrorStateProps {
+  error: Error
+  editHref: string
+  onRetry: () => void
+}
+
+function ErrorState({ error, editHref, onRetry }: ErrorStateProps) {
+  const status = apiErrorStatus(error)
+
+  if (status === 403) {
+    return (
+      <SetupNotice
+        title="Discovery is not connected yet"
+        icon="bi-plug"
+        actions={
+          <>
+            <Link to={editHref} className="btn btn-outline-dark">
+              Edit search
+            </Link>
+            <a
+              href={API_DOCS_URL}
+              className="btn ml-btn-primary"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Read the API contract
+            </a>
+          </>
+        }
+      >
+        <p>
+          This page is ready to call <code>GET /api/places/nearby</code>, but that endpoint
+          is scheduled for Phase 7. The backend currently denies unknown routes by default,
+          so there is nothing real to show yet.
+        </p>
+        <p className="small text-muted mb-0">
+          We have not filled this page with fake restaurants. When the API is live, nearby
+          places will appear here.
+        </p>
+      </SetupNotice>
+    )
+  }
+
+  if (status === 0) {
+    return (
+      <StatePanel
+        tone="error"
+        icon="bi-wifi-off"
+        title="Cannot reach the API"
+        message="The frontend could not reach the Spring Boot API. Start the backend, then try again."
+        actions={
+          <>
+            <button type="button" className="btn ml-btn-primary" onClick={onRetry}>
+              Try again
+            </button>
+            <Link to={editHref} className="btn btn-outline-dark">
+              Edit search
+            </Link>
+          </>
+        }
+      />
+    )
+  }
+
+  return (
+    <StatePanel
+      tone="error"
+      icon="bi-exclamation-triangle"
+      title="Could not load nearby places"
+      message={friendlyApiError(error, 'Something went wrong while searching.')}
+      actions={
+        <>
+          <button type="button" className="btn ml-btn-primary" onClick={onRetry}>
+            Try again
+          </button>
+          <Link to={editHref} className="btn btn-outline-dark">
+            Edit search
+          </Link>
+        </>
+      }
+    />
+  )
+}
+
+export default function ResultsPage() {
+  const [searchParams] = useSearchParams()
+
+  const lat = numberParam(searchParams.get('lat'))
+  const lng = numberParam(searchParams.get('lng'))
+  const label = searchParams.get('label') ?? 'your area'
+  const source = searchParams.get('source') === 'current' ? 'current' : 'area'
+  const radiusMeters = parseRadiusMeters(searchParams.get('radiusMeters'))
+  const budget = parseBudgetLevel(searchParams.get('budget'))
+  const category = parseCategoryType(searchParams.get('category'))
+  const openNow =
+    searchParams.get('openNow') === 'true' || searchParams.get('openNow') === '1'
+  const transport = parseTransportMode(searchParams.get('transport'))
+
+  const origin = lat !== null && lng !== null ? { lat, lng } : null
+
+  const apiParams = useMemo<NearbySearchParams | null>(() => {
+    if (lat === null || lng === null) {
+      return null
+    }
+    return { lat, lng, radiusMeters, budget, category, openNow, transport }
+  }, [lat, lng, radiusMeters, budget, category, openNow, transport])
+
+  const { state, retry } = useNearbySearch(apiParams)
+
+  const editParams = new URLSearchParams()
+  if (lat !== null) editParams.set('lat', String(lat))
+  if (lng !== null) editParams.set('lng', String(lng))
+  editParams.set('label', label)
+  editParams.set('source', source)
+  editParams.set('radiusMeters', String(radiusMeters))
+  if (budget !== null) editParams.set('budget', String(budget))
+  if (category) editParams.set('category', category)
+  editParams.set('openNow', String(openNow))
+  editParams.set('transport', transport)
+  const editHref = `/discover?${editParams.toString()}`
+
+  const radiusLabel =
+    RADIUS_OPTIONS.find((option) => option.value === radiusMeters)?.label ?? `${radiusMeters} m`
+
+  const summaryChips = [
+    { icon: 'bi-bullseye', label: radiusLabel },
+    { icon: 'bi-wallet2', label: budgetLabel(budget) },
+    { icon: 'bi-egg-fried', label: categoryLabel(category) },
+    { icon: transportOption(transport).icon, label: `${transportOption(transport).label} preferred` },
+    ...(openNow ? [{ icon: 'bi-clock', label: 'Open now' }] : []),
+  ]
+
+  return (
+    <section className="ml-page">
+      <div className="container">
+        <nav className="ml-breadcrumb" aria-label="Breadcrumb">
+          <Link to="/">Home</Link>
+          <i className="bi bi-chevron-right" aria-hidden="true"></i>
+          <Link to={editHref}>Discover</Link>
+          <i className="bi bi-chevron-right" aria-hidden="true"></i>
+          <span aria-current="page">Results</span>
+        </nav>
+
+        <div className="ml-page-header">
+          <div>
+            <p className="ml-eyebrow mb-1">Results</p>
+            <h1 className="h1 fw-bold mb-2">Makan near {label}</h1>
+            <p className="text-muted mb-0">
+              Real nearby places, ranked with budget and journey convenience in mind.
+            </p>
+          </div>
+
+          <Link to={editHref} className="btn btn-outline-dark">
+            <i className="bi bi-sliders me-1" aria-hidden="true"></i>
+            Edit search
+          </Link>
+        </div>
+
+        <ul className="ml-chip-row list-unstyled" aria-label="Current search filters">
+          {summaryChips.map((chip) => (
+            <li className="ml-chip" key={`${chip.icon}-${chip.label}`}>
+              <i className={`bi ${chip.icon}`} aria-hidden="true"></i>
+              {chip.label}
+            </li>
+          ))}
+        </ul>
+
+        {state.status === 'idle' && (
+          <StatePanel
+            tone="info"
+            icon="bi-geo-alt"
+            title="Choose a starting point"
+            message="Nearby search needs coordinates. Pick an area or use your current location, then run the search again."
+            actions={
+              <Link to="/discover" className="btn ml-btn-primary">
+                Go to Discover
+              </Link>
+            }
+          />
+        )}
+
+        {state.status === 'loading' && (
+          <div className="row g-4" aria-busy="true" aria-label="Loading nearby restaurants">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div className="col-md-6 col-xl-4" key={index}>
+                <RestaurantCardSkeleton />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {state.status === 'error' && (
+          <ErrorState error={state.error} editHref={editHref} onRetry={retry} />
+        )}
+
+        {state.status === 'success' && (
+          <>
+            {state.data.results.length === 0 ? (
+              <StatePanel
+                tone="info"
+                icon="bi-egg-fried"
+                title="No restaurants found"
+                message="Nothing matched these filters. Try a wider radius, a different food type, or turn off open-now."
+                actions={
+                  <>
+                    <Link to={editHref} className="btn ml-btn-primary">
+                      Adjust search
+                    </Link>
+                    <Link to="/discover" className="btn btn-outline-dark">
+                      Start over
+                    </Link>
+                  </>
+                }
+              />
+            ) : (
+              <>
+                <div className="ml-results-bar">
+                  <p className="mb-0 small text-muted">
+                    <strong>{state.data.results.length}</strong>{' '}
+                    {state.data.results.length === 1 ? 'place' : 'places'} found
+                  </p>
+                  <span className="ml-data-note">
+                    <i className="bi bi-shield-check me-1" aria-hidden="true"></i>
+                    Only available data is shown
+                  </span>
+                </div>
+
+                <div className="row g-4">
+                  {state.data.results.map((place, index) => (
+                    <div className="col-md-6 col-xl-4" key={place.placeId}>
+                      <RestaurantCard place={place} origin={origin} rank={index + 1} />
+                    </div>
+                  ))}
+                </div>
+
+                <p className="ml-attribution mb-0">
+                  <i className="bi bi-google me-1" aria-hidden="true"></i>
+                  Restaurant data comes from Google Places through the MAKAN LAAH API.
+                  Ratings, photos and hours are displayed only when the source provides them.
+                </p>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
