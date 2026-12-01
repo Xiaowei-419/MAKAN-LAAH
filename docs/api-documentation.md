@@ -18,7 +18,7 @@
 | Guest | Health, discovery, place details, route comparison | No auth |
 | Signed-in user | Saved places, preferences, search history | `Authorization: Bearer <supabase-access-token>` |
 
-Spring validates the Supabase JWT (issuer, signature via JWKS, expiry) in Phase 8.
+Spring validates the Supabase JWT (issuer, signature via JWKS, expiry) in Phase 9.
 The browser obtains the token from Supabase Auth. The backend never accepts a user id
 from the request body — it reads the subject from the validated token.
 
@@ -84,7 +84,7 @@ curl http://localhost:8080/api/health
 
 ## 4. Planned endpoints
 
-### 4.1 Nearby discovery — Phase 6
+### 4.1 Nearby discovery — Phase 7
 
 `GET /api/places/nearby`
 
@@ -120,12 +120,12 @@ Proposed response:
 }
 ```
 
-### 4.2 Place details — Phase 6
+### 4.2 Place details — Phase 7
 
 `GET /api/places/{placeId}` — curated details only (name, address, hours, photos,
 price level). Raw Google payloads are never returned.
 
-### 4.3 Journey comparison — Phase 7
+### 4.3 Journey comparison — Phase 8
 
 `GET /api/routes/compare`
 
@@ -148,7 +148,7 @@ Proposed response:
 
 A missing mode is `available: false`, not a 500.
 
-### 4.4 Saved places — Phase 8 (auth required)
+### 4.4 Saved places — Phase 9 (auth required)
 
 | Method | Path | Purpose |
 | ------ | ---- | ------- |
@@ -158,7 +158,7 @@ A missing mode is `available: false`, not a 500.
 
 Ownership is taken from the JWT subject, never from the body.
 
-### 4.5 Preferences and history — Phase 8 (auth required)
+### 4.5 Preferences and history — Phase 9 (auth required)
 
 | Method | Path | Purpose |
 | ------ | ---- | ------- |

@@ -1,6 +1,6 @@
 # MAKAN LAAH! — System Architecture
 
-- **Status:** agreed design; Phase 4 structure implemented. Only `GET /api/health` is
+- **Status:** agreed design; Phase 5 frontend complete. Only `GET /api/health` is
   live today — discovery, routes and auth are planned (see [`roadmap.md`](roadmap.md)).
 - **Decision record:** [`decisions/0001-tech-stack.md`](decisions/0001-tech-stack.md)
 
@@ -70,14 +70,14 @@ Other rules:
 | ------- | -------------- | ------ |
 | `controller` | HTTP endpoints, request binding, response codes. No business logic. | Health live |
 | `service` | Business orchestration: discovery, journey comparison, recommendation. | Package ready |
-| `service.recommendation` | Deterministic scoring + reasons (Phase 6). | Planned |
+| `service.recommendation` | Deterministic scoring + reasons (Phase 7). | Planned |
 | `client` | Google Places / Routes HTTP clients, timeouts, provider error mapping. | Package ready |
 | `dto` | API request/response records. Never expose provider payloads or entities. | Health live |
-| `entity` | JPA entities mirroring the Flyway schema. | Phase 5 |
-| `repository` | Spring Data JPA interfaces, called only by services. | Phase 5 |
-| `security` | Security filter chain, JWT validation (Phase 8). | Baseline live |
+| `entity` | JPA entities mirroring the Flyway schema. | Phase 6 |
+| `repository` | Spring Data JPA interfaces, called only by services. | Phase 6 |
+| `security` | Security filter chain, JWT validation (Phase 9). | Baseline live |
 | `config` | CORS and other infrastructure configuration. | CORS live |
-| `exception` | Domain errors + `@RestControllerAdvice`, stable JSON error shape. | Phase 6 |
+| `exception` | Domain errors + `@RestControllerAdvice`, stable JSON error shape. | Phase 7 |
 
 Layering rule: `controller → service → client / repository`. A controller never calls a
 client or repository directly; a client never writes to the database.
@@ -114,7 +114,7 @@ Rules:
 
 ## 5. Request flows
 
-### 5.1 Guest discovery (Phase 6)
+### 5.1 Guest discovery (Phase 7)
 
 ```
 Browser
@@ -130,7 +130,7 @@ Browser renders results (no auth required)
 No Google key or raw Google JSON crosses to the browser. Caching of place data respects
 Google's caching and attribution terms.
 
-### 5.2 Journey comparison (Phase 7)
+### 5.2 Journey comparison (Phase 8)
 
 ```
 Browser
@@ -144,7 +144,7 @@ Browser shows three cards side by side
 Modes run concurrently with per-call timeouts. A missing transit route returns
 `available: false` with a message — it must not fail the whole response.
 
-### 5.3 Signed-in saved place (Phase 8)
+### 5.3 Signed-in saved place (Phase 9)
 
 ```
 Browser signs in with Supabase Auth → receives access token (JWT)
@@ -158,7 +158,7 @@ Guest users skip this path entirely. Discovery stays public.
 
 ---
 
-## 6. Recommendation engine (Phase 6–7)
+## 6. Recommendation engine (Phase 7–8)
 
 Design goals: **explainable, deterministic, cheap**.
 

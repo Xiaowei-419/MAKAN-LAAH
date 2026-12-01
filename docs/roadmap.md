@@ -78,7 +78,25 @@ secrets live.
 
 ---
 
-## Phase 5 — Database & data model ⬅️ next
+## Phase 5 — Frontend experience ✅
+
+- [x] Malaysian food theme, responsive design system, mobile-first layout
+- [x] Pages: Home, Discover, Results, Restaurant details + journey comparison,
+      Saved places, Login, Signup, 404
+- [x] Accessible area combobox, current-location fallback, budget / category /
+      open-now / transport filters carried in the URL
+- [x] Typed API services with honest loading, empty, error and setup states —
+      no fabricated restaurants, ratings, prices or travel times
+- [x] Supabase Auth wiring with a guest-first route guard
+- [x] Route-level code splitting; lint clean and production build passing
+- [ ] Connect the screens to live endpoints (unblocks as Phases 7–9 land)
+
+**Exit criteria met:** every MVP screen renders on phone and desktop, and the
+whole journey is clickable end-to-end with truthful setup states.
+
+---
+
+## Phase 6 — Database & data model ⬅️ next
 
 - [ ] Create Supabase project per [`supabase-setup.md`](supabase-setup.md); credentials **locally only**
 - [ ] Add JPA, Flyway and PostgreSQL driver to the backend
@@ -91,25 +109,25 @@ secrets live.
 
 ---
 
-## Phase 6 — Discovery (Places API)
+## Phase 7 — Discovery (Places API)
 
 - [ ] Backend `PlaceClient` + `/api/places/nearby` proxy with validation
 - [ ] Response DTOs (never leak raw Google payloads)
 - [ ] Recommendation engine v1 (budget + rating + distance)
-- [ ] Frontend: location capture/fallback, results grid, price + rating + distance
+- [ ] Connect the existing results grid to live data
 - [ ] Filters: budget, category, open-now (if available)
-- [ ] Loading / empty / error states
+- [ ] Loading / empty / error states (already designed in the frontend)
 
 **Exit criteria:** real restaurants render on a phone-sized viewport.
 
 ---
 
-## Phase 7 — Journey comparison (Routes API)
+## Phase 8 — Journey comparison (Routes API)
 
 - [ ] Backend `RouteClient` + `/api/routes/compare`
 - [ ] Compare walking / driving / transit in parallel with timeouts
 - [ ] Normalise route summaries (duration, distance, key steps)
-- [ ] Frontend: transport toggle + side-by-side comparison card
+- [ ] Power the existing transport comparison card with live routes
 - [ ] Add travel time to the recommendation score with reasons
 - [ ] Graceful fallback when a mode has no route
 
@@ -117,11 +135,12 @@ secrets live.
 
 ---
 
-## Phase 8 — Accounts, saved places & preferences
+## Phase 9 — Accounts, saved places & preferences
 
-> Auth UX is **to be decided** (email OTP vs. Google). Guest browsing must keep working.
+> Auth UX: email + password via Supabase Auth, wired in the frontend. Guest
+> browsing must keep working.
 
-- [ ] Supabase Auth integration on the frontend
+- [x] Supabase Auth service + session context on the frontend
 - [ ] Backend JWT validation (JWKS) + `@AuthenticationPrincipal`
 - [ ] Save/unsave restaurant; list saved places
 - [ ] Persist preferences (budget band, default transport) and search history
@@ -131,7 +150,7 @@ secrets live.
 
 ---
 
-## Phase 9 — Hardening, deployment & demo
+## Phase 10 — Hardening, deployment & demo
 
 - [ ] Backend unit/integration tests for critical paths
 - [ ] Frontend smoke tests + accessibility pass (keyboard, labels, contrast)

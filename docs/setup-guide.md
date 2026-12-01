@@ -52,7 +52,7 @@ cd backend
 ```
 
 - Runs on **http://localhost:8080**
-- No `.env` needed yet (Phase 5 adds the database)
+- No `.env` needed yet (Phase 6 adds the database)
 - Maven dependencies download on first run (a few minutes)
 
 ### Verify
@@ -110,12 +110,12 @@ Copy the templates; real files are git-ignored.
 | Variable | App | Needed now? | Purpose |
 | -------- | --- | ----------- | ------- |
 | `VITE_API_BASE_URL` | frontend | optional | Spring base URL (defaults to `http://localhost:8080`) |
-| `VITE_SUPABASE_URL` | frontend | Phase 8 | Supabase project URL |
-| `VITE_SUPABASE_ANON_KEY` | frontend | Phase 8 | Public anon key (safe in browser) |
-| `SPRING_DATASOURCE_*` | backend | Phase 5 | Supabase Postgres connection |
-| `SUPABASE_JWT_ISSUER` / `SUPABASE_JWKS_URI` | backend | Phase 8 | JWT validation |
-| `GOOGLE_PLACES_API_KEY` | backend | Phase 6 | Places API (New) — **server only** |
-| `GOOGLE_ROUTES_API_KEY` | backend | Phase 7 | Routes API — **server only** |
+| `VITE_SUPABASE_URL` | frontend | Phase 9 | Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | frontend | Phase 9 | Public anon key (safe in browser) |
+| `SPRING_DATASOURCE_*` | backend | Phase 6 | Supabase Postgres connection |
+| `SUPABASE_JWT_ISSUER` / `SUPABASE_JWKS_URI` | backend | Phase 9 | JWT validation |
+| `GOOGLE_PLACES_API_KEY` | backend | Phase 7 | Places API (New) — **server only** |
+| `GOOGLE_ROUTES_API_KEY` | backend | Phase 8 | Routes API — **server only** |
 | `CORS_ALLOWED_ORIGINS` | backend | optional | Browser origins allowed to call the API |
 
 **Never** commit `.env`, `.env.local`, API keys, database passwords or JWTs.
@@ -156,5 +156,5 @@ git check-ignore -v backend/.env
 
 ## 8. What to do next
 
-Phase 5 needs a Supabase project. Follow [`supabase-setup.md`](supabase-setup.md), put the
+Phase 6 needs a Supabase project. Follow [`supabase-setup.md`](supabase-setup.md), put the
 connection values in `backend/.env`, then continue with the roadmap.
