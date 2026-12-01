@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MAKAN LAAH">
+  <rect width="64" height="64" rx="14" fill="#0f5132" />
+  <path d="M13 29h38c0 12.7-8.1 21-19 21s-19-8.3-19-21Z" fill="#f7b500" />
+  <path d="M23 22c0-3 2-3.8 2-6.5M32 22c0-3 2-3.8 2-6.5M41 22c0-3 2-3.8 2-6.5" stroke="#fffaf0" stroke-width="3" stroke-linecap="round" fill="none" />
+  <rect x="11" y="51" width="42" height="4" rx="2" fill="#fffaf0" />
+</svg>
