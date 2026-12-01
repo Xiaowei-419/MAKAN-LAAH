@@ -2,7 +2,7 @@
 
 > **Find food. Compare journeys. Choose your makan.**
 
-**IlmuCode Hackathon project** · Status: **Phase 5 complete · Phase 6 database foundation prepared**
+**IlmuCode Hackathon project** · Status: **Phase 6 complete · Phase 7 next**
 
 ---
 
@@ -131,15 +131,15 @@ Google Places API (New) / Google Routes API  ◄── server-side calls only
 │   └── .env.example
 ├── backend/                  # Spring Boot 4.2 + Java 21 + Maven
 │   ├── src/main/java/com/makanlaah/
-│   │   ├── config/           # CORS
-│   │   ├── controller/       # GET /api/v1/health (+ /api/health alias)
-│   │   ├── service/          # Business logic (Phase 7+)
+│   │   ├── config/           # CORS + database-conditional beans
+│   │   ├── controller/       # Health + user data endpoints (/api/v1)
+│   │   ├── service/          # Business logic + app.user_id scoping
 │   │   ├── client/           # Google API clients (Phase 7+)
-│   │   ├── dto/              # API response records
-│   │   ├── entity/           # JPA entities (Phase 6)
-│   │   ├── repository/       # Spring Data repositories (Phase 6)
-│   │   ├── security/         # Default-deny + JWT (Phase 6)
-│   │   ├── exception/        # Error handling (Phase 7)
+│   │   ├── dto/              # API request/response records
+│   │   ├── entity/           # JPA entities for the four user tables
+│   │   ├── repository/       # Spring Data repositories
+│   │   ├── security/         # Default-deny + Supabase JWT validation
+│   │   ├── exception/        # JSON error envelope
 │   │   └── MakanLaahApplication.java
 │   ├── src/main/resources/
 │   │   ├── application.yml
@@ -211,7 +211,20 @@ curl http://localhost:8080/api/health
 
 Open http://localhost:5173 — the home page should show **“API connected”**.
 
-### Database foundation (Supabase / Flyway)
+Signed-in endpoints need a Supabase token and only exist under the `supabase`
+profile:
+
+```
+GET/PUT   /api/v1/profile
+GET/POST  /api/v1/saved-places      DELETE /api/v1/saved-places/{placeId}
+GET/PUT   /api/v1/preferences
+GET/POST  /api/v1/history
+```
+
+Without a token they return `401` with a JSON error body. See
+[`docs/api-documentation.md`](docs/api-documentation.md).
+
+### Database & auth (Supabase / Flyway)
 
 - Schema: `backend/src/main/resources/db/migration/V1__init.sql`
   (`profiles`, `saved_places`, `user_preferences`, `search_history`, unique
@@ -234,8 +247,8 @@ Full steps: [`docs/supabase-setup.md`](docs/supabase-setup.md).
 - **Node.js** 20+ (local: v26.13.0)
 - **Java 21 LTS** (local: Temurin 21.0.13)
 - **Maven** — not required, the `mvnw` wrapper handles it
-- **Supabase / PostgreSQL** — project required for Phase 6 and later; the default
-  build runs without it
+- **Supabase / PostgreSQL** — required for the `supabase` profile (user data and
+  auth); the default build and test run still work without it
 
 ---
 
@@ -271,9 +284,8 @@ access tokens, or `.env` files.
 
 ## Roadmap
 
-See [`docs/roadmap.md`](docs/roadmap.md). Current position: **Phase 6 — Supabase
-database & auth** (schema and Flyway groundwork are prepared; manual Supabase setup
-and JWT validation are next).
+See [`docs/roadmap.md`](docs/roadmap.md). Current position: **Phase 7 — Google
+Places API integration** (Phase 6 database, auth and user endpoints are complete).
 
 ---
 

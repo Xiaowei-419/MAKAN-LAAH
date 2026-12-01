@@ -23,3 +23,10 @@ app:
   cors:
     # Comma-separated list of allowed browser origins.
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  security:
+    jwt:
+      # Supabase JWT issuer, e.g. https://<project-ref>.supabase.co/auth/v1
+      # When blank, protected endpoints stay closed and no JWKS is fetched.
+      issuer-uri: ${SUPABASE_JWT_ISSUER_URI:}
+      # Supabase access tokens carry aud="authenticated".
+      audience: ${SUPABASE_JWT_AUDIENCE:authenticated}

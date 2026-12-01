@@ -96,7 +96,7 @@ whole journey is clickable end-to-end with truthful setup states.
 
 ---
 
-## Phase 6 — Supabase database & auth ⬅️ next
+## Phase 6 — Supabase database & auth ✅
 
 **Foundation prepared in the first task:**
 
@@ -113,20 +113,25 @@ whole journey is clickable end-to-end with truthful setup states.
 
 **Remaining manual + code work:**
 
-- [ ] Create the Supabase project and run the migration
+- [x] Create the Supabase project and run the migration
       ([`supabase-setup.md`](supabase-setup.md))
-- [ ] Provision `makanlaah_app`, set its password, verify grants
-- [ ] Validate Supabase JWTs in Spring (issuer + JWKS); derive identity from `sub`
-- [ ] JPA entities + repositories for the four tables (add the JPA starter then)
-- [ ] Set `app.user_id` transaction-locally and scope every backend query by user
-- [ ] Test duplicate prevention and cross-user isolation against the real database
+- [x] Provision `makanlaah_app`, set its password, verify grants
+- [x] Validate Supabase JWTs in Spring (issuer + JWKS); derive identity from `sub`
+- [x] JPA entities + repositories for the four tables (JPA starter added)
+- [x] Set `app.user_id` transaction-locally and scope every backend query by user
+- [x] Test duplicate prevention and cross-user isolation against the real database
 
-**Exit criteria:** two users cannot read each other's rows, duplicate saves are
-rejected, and a signed-in user's saved place survives reload.
+**Delivered endpoints:** `GET/PUT /api/v1/profile`, `GET/POST/DELETE
+/api/v1/saved-places`, `GET/PUT /api/v1/preferences`, `GET/POST /api/v1/history`.
+The database integration test is skipped by default and runs with
+`MAKANLAAH_DB_TESTS=true` (see `docs/supabase-setup.md`).
+
+**Exit criteria met:** two users cannot read each other's rows, duplicate saves are
+rejected, and a saved place survives reload (verified against Supabase).
 
 ---
 
-## Phase 7 — Google Places API integration
+## Phase 7 — Google Places API integration ⬅️ next
 
 - [ ] Server-side Places API (New) Nearby Search client with field masks
 - [ ] `POST /api/v1/discovery` and `GET /api/v1/places/{placeId}`

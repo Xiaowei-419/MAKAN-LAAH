@@ -5,10 +5,11 @@
 **Format:** JSON, UTF-8
 **Timestamps:** ISO-8601 UTC (e.g. `2026-12-01T07:57:14.533Z`)
 
-> **Implementation status:** only `GET /api/v1/health` exists today. Endpoints marked
-> **Planned** are contracts we are building towards; their shapes may change until the
-> phase that implements them is complete. Nothing below is a promise that the endpoint
-> works yet.
+> **Implementation status:** `GET /api/v1/health` plus the Phase 6 signed-in
+> endpoints (profile, saved places, preferences, search history) exist today.
+> Endpoints marked **Planned** are contracts we are building towards; their shapes
+> may change until the phase that implements them is complete. Nothing below is a
+> promise that an endpoint works yet.
 >
 > `GET /api/health` is kept as a **legacy alias** so older health checks keep working.
 
@@ -21,9 +22,11 @@
 | Guest | Health, discovery, place details, route comparison | No auth |
 | Signed-in user | Saved places, history | `Authorization: Bearer <supabase-access-token>` |
 
-Spring validates the Supabase JWT (issuer, signature via JWKS, expiry) in Phase 6.
-The browser obtains the token from Supabase Auth. The backend never accepts a user id
-from the request body — it reads the subject from the validated token.
+Spring validates the Supabase JWT (issuer, `aud=authenticated`, expiry and
+signature via the project JWKS) on every protected request. The user id is always
+the token subject (`sub`); the backend never accepts a user id from the request
+body. Database access runs as the restricted `makanlaah_app` role with
+`app.user_id` set transaction-locally, so RLS fails closed as a second layer.
 
 ---
 
@@ -37,17 +40,23 @@ from the request body — it reads the subject from the validated token.
 - Dates use ISO-8601; durations are **seconds**; distances are **metres**.
 - Missing data is returned as `null` / `available: false`, never invented.
 
-### Planned error envelope
+### Error envelope
+
+Every error, including 401/403 from the security filters, returns:
 
 ```json
 {
   "timestamp": "2026-12-01T08:00:00Z",
   "status": 400,
-  "code": "INVALID_COORDINATES",
+  "code": "INVALID_REQUEST",
   "message": "lat must be between -90 and 90",
   "path": "/api/v1/discovery"
 }
 ```
+
+Current codes: `UNAUTHORIZED`, `INVALID_TOKEN`, `FORBIDDEN`, `INVALID_REQUEST`,
+`MALFORMED_JSON`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`,
+`DUPLICATE_SAVED_PLACE`, `DATA_CONFLICT`, `INTERNAL_ERROR`.
 
 ---
 
@@ -85,6 +94,74 @@ Spring app is alive even before Supabase credentials are configured.
 
 **CORS:** allowed origins come from `CORS_ALLOWED_ORIGINS` (default
 `http://localhost:5173,http://127.0.0.1:5173`).
+
+### 3.2 Profile (auth required)
+
+| Method | Path | Purpose |
+| ------ | ---- | ------- |
+| `GET` | `/api/v1/profile` | Return the caller's profile, creating an empty row on the first call |
+| `PUT` | `/api/v1/profile` | Upsert `displayName` (max 80 characters; blank clears it) |
+
+```json
+{ "id": "<uuid>", "displayName": "Aiman", "createdAt": "2026-12-01T08:00:00Z" }
+```
+
+### 3.3 Saved places (auth required)
+
+| Method | Path | Purpose |
+| ------ | ---- | ------- |
+| `GET` | `/api/v1/saved-places` | List the caller's saved places |
+| `POST` | `/api/v1/saved-places` | Save `{ "placeId": "ChIJ...", "note": "optional" }` → **201** |
+| `DELETE` | `/api/v1/saved-places/{placeId}` | Remove the caller's save → **204** |
+
+```json
+{
+  "results": [
+    { "id": "<uuid>", "placeId": "ChIJ...", "note": null, "createdAt": "2026-12-01T08:00:00Z" }
+  ],
+  "count": 1
+}
+```
+
+A duplicate save returns **409** `DUPLICATE_SAVED_PLACE`. Ownership always comes from
+the JWT subject; `UNIQUE (user_id, place_id)` and RLS enforce it in the database too.
+Display fields (name/address/rating) are not stored yet — they arrive with live
+provider data in Phase 7/10.
+
+### 3.4 Preferences (auth required)
+
+| Method | Path | Purpose |
+| ------ | ---- | ------- |
+| `GET` | `/api/v1/preferences` | Return preferences, or empty defaults when none exist |
+| `PUT` | `/api/v1/preferences` | Upsert the caller's preferences |
+
+```json
+{
+  "preferredFoodTypes": ["mamak", "chinese"],
+  "defaultBudget": 25.00,
+  "maxRadiusM": 1200,
+  "preferredModes": ["WALK", "DRIVE"]
+}
+```
+
+`defaultBudget` must be ≥ 0 with at most 2 decimals; `maxRadiusM` must be 1–50000;
+lists are validated for length. Unknown keys in `selectedFilters` are stored as jsonb.
+
+### 3.5 Search history (auth required)
+
+| Method | Path | Purpose |
+| ------ | ---- | ------- |
+| `GET` | `/api/v1/history?limit=20` | Recent searches, newest first; `limit` is clamped to 1–50 |
+| `POST` | `/api/v1/history` | Record `{ "searchLabel": "...", "selectedFilters": { ... } }` → **201** |
+
+```json
+{
+  "results": [
+    { "id": "<uuid>", "searchLabel": "nasi kandar", "selectedFilters": { "budget": 2 }, "createdAt": "2026-12-01T08:00:00Z" }
+  ],
+  "count": 1
+}
+```
 
 ---
 
@@ -164,22 +241,12 @@ Proposed response:
 
 A missing mode is `available: false`, not a 500 and not a fabricated duration.
 
-### 4.4 Saved places — Phase 6 / 10 (auth required)
+### 4.4 Saved places and history — implemented
 
-| Method | Path | Purpose |
-| ------ | ---- | ------- |
-| `GET` | `/api/v1/saved-places` | List the caller's saved places |
-| `POST` | `/api/v1/saved-places` | Save `{ "placeId": "...", "note": "optional" }` |
-| `DELETE` | `/api/v1/saved-places/{id}` | Remove one of the caller's saved places |
+See sections 3.3 and 3.5. Remaining Phase 10 work: connect the React screens and add
+display snapshots (name/address/rating) to the saved response.
 
-Ownership is taken from the JWT subject, never from the body. The database enforces
-`UNIQUE (user_id, place_id)` and RLS.
-
-### 4.5 Search history — Phase 10 (auth required)
-
-`GET /api/v1/history?limit=20` — the caller's recent searches (max 50).
-
-### 4.6 Status codes
+### 4.5 Status codes
 
 | Code | Meaning |
 | ---- | ------- |

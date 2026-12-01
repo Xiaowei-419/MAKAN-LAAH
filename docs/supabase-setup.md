@@ -146,8 +146,9 @@ Run the API with the runtime profile:
 .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=supabase
 ```
 
-`GET /api/v1/health` must still return `200` even if the database is temporarily down;
-protected database endpoints arrive in Phase 6.
+`GET /api/v1/health` must still return `200` even if the database is temporarily down.
+Protected endpoints (`/api/v1/profile`, `/api/v1/saved-places`, `/api/v1/preferences`,
+`/api/v1/history`) return `401` with a JSON body until a valid Supabase token is sent.
 
 ## 7. Verify RLS and permissions (manual, required)
 
@@ -191,6 +192,26 @@ Expected results:
 | Duplicate `(user_id, place_id)` insert | ✅ unique violation |
 
 Clean up the test rows afterwards.
+
+## 7.1 Run the automated Phase 6 database checks (recommended)
+
+The service layer can be tested against the real project. The test creates two
+temporary `auth.users` rows as the owner and deletes them afterwards; saved places,
+profiles, preferences and history cascade away with them.
+
+From `backend`:
+
+```powershell
+$env:MAKANLAAH_DB_TESTS='true'
+.\mvnw.cmd test -Dtest=UserDataIntegrationTest
+Remove-Item Env:\MAKANLAAH_DB_TESTS
+```
+
+Expected: `Tests run: 2, Failures: 0`.
+
+This proves JPA mappings against the real schema, transaction-local `app.user_id`
+scoping, RLS isolation between two users, duplicate rejection, and jsonb/text[]
+handling. A normal `.\mvnw.cmd test` skips it automatically, so CI needs no database.
 
 ## 8. Google Cloud (needed in Phase 7–8 — can do now)
 
