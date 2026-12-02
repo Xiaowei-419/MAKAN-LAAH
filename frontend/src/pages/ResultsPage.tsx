@@ -171,8 +171,8 @@ export default function ResultsPage() {
             <p className="ml-eyebrow mb-1">Results</p>
             <h1 className="h1 fw-bold mb-2">Makan near {label}</h1>
             <p className="text-muted mb-0">
-              Real nearby places from Google, shown nearest first. Filters only use data the
-              source actually reports.
+              Real nearby places from Google, ranked by the explainable recommendation score,
+              then by distance. Filters only use data the source actually reports.
             </p>
           </div>
 
@@ -254,7 +254,14 @@ export default function ResultsPage() {
                 <div className="row g-4">
                   {state.data.results.map((place, index) => (
                     <div className="col-md-6 col-xl-4" key={place.placeId}>
-                      <RestaurantCard place={place} origin={origin} rank={index + 1} />
+                      <RestaurantCard
+                        place={place}
+                        origin={origin}
+                        rank={index + 1}
+                        budget={budget}
+                        category={category}
+                        radiusMeters={radiusMeters}
+                      />
                     </div>
                   ))}
                 </div>

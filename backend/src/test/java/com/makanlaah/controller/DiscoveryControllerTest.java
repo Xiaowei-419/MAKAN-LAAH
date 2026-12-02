@@ -38,7 +38,8 @@ class DiscoveryControllerTest {
 	void nearbyReturnsCuratedJsonForAGuest() throws Exception {
 		when(this.placeProvider.searchNearby(anyDouble(), anyDouble(), anyInt(), anySet()))
 			.thenReturn(List.of(new PlaceCandidate("ChIJ-1", "Example Nasi Kandar",
-				"1 Jalan Example", "malaysian_restaurant", 3.1395, 101.687,
+				"1 Jalan Example", "malaysian_restaurant",
+				List.of("malaysian_restaurant", "restaurant"), 3.1395, 101.687,
 				4.6, 321, 1, true)));
 
 		this.mockMvc.perform(get("/api/v1/places/nearby")
@@ -52,7 +53,8 @@ class DiscoveryControllerTest {
 			.andExpect(jsonPath("$.results[0].category").value("malaysian_restaurant"))
 			.andExpect(jsonPath("$.results[0].priceLevel").value(1))
 			.andExpect(jsonPath("$.results[0].distanceMeters").isNumber())
-			.andExpect(jsonPath("$.results[0].score").value(Matchers.nullValue()))
+			.andExpect(jsonPath("$.results[0].score").isNumber())
+			.andExpect(jsonPath("$.results[0].reasons").isArray())
 			.andExpect(jsonPath("$.results[0].photoUrl").value(Matchers.nullValue()));
 	}
 
@@ -75,7 +77,8 @@ class DiscoveryControllerTest {
 	void placeDetailsReturnCuratedFields() throws Exception {
 		when(this.placeProvider.placeDetails("ChIJ-1"))
 			.thenReturn(new PlaceDetail("ChIJ-1", "Example Nasi Kandar", "1 Jalan Example",
-				"malaysian_restaurant", 3.1395, 101.687, 4.6, 321, 1, true,
+				"malaysian_restaurant", List.of("malaysian_restaurant", "restaurant"),
+				3.1395, 101.687, 4.6, 321, 1, true,
 				"03-1234 5678", "https://example.test", "https://maps.google.com/?cid=1",
 				List.of("Monday: 10:00 AM - 10:00 PM")));
 

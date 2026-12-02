@@ -5,8 +5,7 @@ import SetupNotice from '../components/SetupNotice'
 import StatePanel from '../components/StatePanel'
 import TransportComparison from '../components/TransportComparison'
 import { useAuth } from '../hooks/useAuth'
-import { usePlaceDetails } from '../hooks/usePlaceDetails'
-import { useRouteComparison } from '../hooks/useRouteComparison'
+import { useRecommendation } from '../hooks/useRecommendation'
 import { apiErrorCode, apiErrorStatus, friendlyApiError } from '../lib/apiError'
 import {
   formatOpeningState,
@@ -17,6 +16,11 @@ import {
   humanizeCategory,
 } from '../lib/format'
 import { numberParam } from '../lib/query'
+import {
+  parseBudgetLevel,
+  parseCategoryType,
+  parseRadiusMeters,
+} from '../lib/searchOptions'
 import { listSavedPlaces, removeSavedPlace, savePlace } from '../services/savedService'
 
 const API_DOCS_URL =
@@ -33,20 +37,17 @@ export default function RestaurantDetailsPage() {
   const origin =
     originLat !== null && originLng !== null ? { lat: originLat, lng: originLng } : null
 
-  const destLat = numberParam(searchParams.get('destLat'))
-  const destLng = numberParam(searchParams.get('destLng'))
-  const queryDestination =
-    destLat !== null && destLng !== null ? { lat: destLat, lng: destLng } : null
+  const budget = parseBudgetLevel(searchParams.get('budget'))
+  const categoryFilter = parseCategoryType(searchParams.get('category'))
+  const radiusMeters = parseRadiusMeters(searchParams.get('radiusMeters'))
 
-  const { state, retry } = usePlaceDetails(placeId)
-  const details = state.status === 'success' ? state.data : null
-  const detailsDestination =
-    details?.lat !== null && details?.lat !== undefined && details?.lng !== null && details?.lng !== undefined
-      ? { lat: details.lat, lng: details.lng }
-      : null
-  const destination = detailsDestination ?? queryDestination
-
-  const { state: routeState, retry: retryRoutes } = useRouteComparison(origin, destination)
+  const { state, retry } = useRecommendation(
+    placeId ? { placeId, origin, budget, category: categoryFilter, radiusMeters } : null,
+  )
+  const data = state.status === 'success' ? state.data : null
+  const details = data?.place ?? null
+  const routes = data?.routes ?? null
+  const recommendation = data?.recommendation ?? null
 
   const { user, accessToken } = useAuth()
   const [saved, setSaved] = useState(false)
@@ -172,7 +173,7 @@ export default function RestaurantDetailsPage() {
               }
             >
               <p>
-                This page calls <code>GET /api/v1/places/{'{placeId}'}</code>, but the
+                This page calls <code>POST /api/v1/recommendations</code>, but the
                 backend has no Google Places key configured. Add{' '}
                 <code>GOOGLE_MAPS_API_KEY</code> to the backend environment and restart
                 the API.
@@ -223,20 +224,23 @@ export default function RestaurantDetailsPage() {
   const rating = formatRating(details.rating)
   const reviews = formatReviewCount(details.reviewCount)
   const price = formatPriceLevel(details.priceLevel)
-  const score = formatScore(details.score)
+  const score = formatScore(recommendation?.foodMatchScore ?? details.score)
   const category = humanizeCategory(details.category)
   const openingState = formatOpeningState(details.openNow)
-  const reasons = (details.reasons ?? []).filter(Boolean)
+  const reasons = (recommendation?.reasons ?? details.reasons ?? []).filter(Boolean)
   const hasPhoto = Boolean(details.photoUrl) && failedPlaceId !== details.placeId
   const mapsUrl =
     details.mapsUrl && details.mapsUrl.length > 0
       ? details.mapsUrl
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(details.name)}&query_place_id=${encodeURIComponent(details.placeId)}`
 
-  const routeError =
-    routeState.status === 'error'
-      ? friendlyApiError(routeState.error, 'Could not compare journeys.')
-      : null
+  const components = recommendation?.components
+  const componentRows = [
+    { label: 'Cuisine match', value: components?.cuisine },
+    { label: 'Budget fit', value: components?.budget },
+    { label: 'Rating', value: components?.rating },
+    { label: 'Distance', value: components?.distance },
+  ]
 
   return (
     <section className="ml-page">
@@ -265,7 +269,7 @@ export default function RestaurantDetailsPage() {
                       {openingState}
                     </span>
                   )}
-                  {score && <span className="ml-score-badge">{score}</span>}
+                  {score !== null && <span className="ml-score-badge">{score}</span>}
                 </div>
 
                 {!hasPhoto && <span className="ml-photo-note">No photo available</span>}
@@ -364,14 +368,37 @@ export default function RestaurantDetailsPage() {
 
               {score ? (
                 <p className="mb-2">
-                  <span className="ml-score-inline">{score}</span> based on budget, rating and
-                  travel convenience.
+                  <span className="ml-score-inline">{score}</span> food match from the real
+                  signals below.
                 </p>
               ) : (
                 <p className="text-muted">
-                  A recommendation score will appear when the discovery engine returns one.
+                  Not enough real data to show a food-match score. Missing inputs are never
+                  guessed.
                 </p>
               )}
+
+              {components && (
+                <ul className="ml-component-list">
+                  {componentRows.map((row) => {
+                    const unknown = row.value === null || row.value === undefined
+                    return (
+                      <li key={row.label}>
+                        <span>{row.label}</span>
+                        <span className={unknown ? 'is-unknown' : ''}>
+                          {unknown ? 'Not scored' : `${Math.round(row.value as number)}/100`}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+
+              <p className="small text-muted">
+                Food match combines cuisine, budget, rating and straight-line distance.
+                Missing data is left out and the remaining weights are renormalised. Travel
+                convenience is scored separately for each mode.
+              </p>
 
               {reasons.length > 0 ? (
                 <ul className="ml-reason-list">
@@ -410,10 +437,11 @@ export default function RestaurantDetailsPage() {
           <div className="col-lg-5">
             <div className="ml-detail-side">
               <TransportComparison
-                routes={routeState.status === 'success' ? routeState.data.modes : null}
-                loading={routeState.status === 'loading'}
-                error={routeError}
-                onRetry={retryRoutes}
+                routes={routes}
+                finalScores={recommendation?.finalScores ?? null}
+                loading={false}
+                error={null}
+                onRetry={retry}
                 originLabel={origin ? 'Your starting point' : undefined}
                 destinationLabel={details.name}
                 pendingMessage={
@@ -431,8 +459,9 @@ export default function RestaurantDetailsPage() {
               <div className="ml-detail-side-note">
                 <i className="bi bi-info-circle" aria-hidden="true"></i>
                 <p className="mb-0 small">
-                  Travel times come from Google Routes through the backend. A mode with no
-                  route is shown as unavailable, never as zero.
+                  Travel times come from Google Routes through the backend. Each mode gets
+                  its own overall score from food match and travel time. A mode with no route
+                  is shown as unavailable, never as zero.
                 </p>
               </div>
             </div>

@@ -168,15 +168,15 @@ unavailable mode is clearly labelled.
 
 ## Phase 9 — Recommendation algorithm
 
-- [ ] Normalised 0–100 components:
+- [x] Normalised 0–100 components:
       `FoodMatch = 0.35C + 0.30B + 0.20R + 0.15D`
-- [ ] `Accessibility(mode) = max(0, 100 × (1 − duration / target))`
+- [x] `Accessibility(mode) = max(0, 100 × (1 − duration / target))`
       with targets WALK 30 min, DRIVE 40 min, TRANSIT 60 min
-- [ ] `FinalScore(mode) = 0.70 × FoodMatch + 0.30 × Accessibility(mode)`
-- [ ] Explain why each place is recommended
-- [ ] Never invent prices; unknown price means "Price unknown" and no budget claim
-- [ ] Distinguish straight-line distance from route distance
-- [ ] Handle missing ratings/routes transparently
+- [x] `FinalScore(mode) = 0.70 × FoodMatch + 0.30 × Accessibility(mode)`
+- [x] Explain why each place is recommended
+- [x] Never invent prices; unknown price means "Price unknown" and no budget claim
+- [x] Distinguish straight-line distance from route distance
+- [x] Handle missing ratings/routes transparently
 
 **Exit criteria:** scores are reproducible, auditable, and every number has a real
 source.

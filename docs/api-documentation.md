@@ -209,8 +209,13 @@ Response (`200 OK`):
       "photoUrl": null,
       "lat": 3.14,
       "lng": 101.69,
-      "score": null,
-      "reasons": null
+      "score": 91.6,
+      "reasons": [
+        "Matches your malaysian restaurant search.",
+        "Fits your moderate budget (Google price level 2).",
+        "Rated 4.5/5 from 120 reviews.",
+        "640 m away in a straight line."
+      ]
     }
   ],
   "count": 1
@@ -228,8 +233,10 @@ Rules:
 - `openNow` keeps only places Google reports as open; unknown opening state is excluded.
 - `distanceMeters` is the straight-line (haversine) distance from the origin, not a
   travel route. Route distances come from `/api/v1/routes/compare`.
-- `score`, `reasons` and `photoUrl` are `null` in Phase 7. Scores arrive in Phase 9;
-  photos need a backend proxy so the Google key never reaches the browser.
+- `score` and `reasons` are populated by the deterministic recommendation engine
+  (section 3.8). A `null` score means fewer than two real signals were available, not
+  that the place scored zero. `photoUrl` stays `null` until a backend photo proxy exists,
+  so the Google key never reaches the browser.
 - When no API key is configured the endpoint returns **503**
   `PROVIDER_NOT_CONFIGURED`. Provider failures return **502** `PLACE_PROVIDER_ERROR`.
 
@@ -263,12 +270,88 @@ Rules:
 Only curated fields are returned; raw Google JSON is never exposed. Unknown place ids
 return **404** `NOT_FOUND`. Missing or malformed ids return **400** `INVALID_REQUEST`.
 
+### 3.8 Place recommendation (public)
+
+`POST /api/v1/recommendations`
+
+Public, like discovery. The backend fetches place details and real route durations,
+then returns the deterministic score and its reasons.
+
+```json
+{
+  "placeId": "ChIJ...",
+  "origin": { "lat": 3.139, "lng": 101.6869 },
+  "preferences": {
+    "budget": 2,
+    "foodTypes": ["malaysian_restaurant"],
+    "radiusMeters": 1500
+  },
+  "modes": ["WALK", "DRIVE", "TRANSIT"]
+}
+```
+
+`origin`, `preferences` and `modes` are optional. Without `origin`, place details and the
+food match are still returned, but every travel score is `null` and no route is guessed.
+An unknown mode or food type returns **400** `INVALID_REQUEST`.
+
+Response (`200 OK`):
+
+```json
+{
+  "place": { "...": "same shape as section 3.7" },
+  "routes": [
+    {
+      "mode": "WALK",
+      "available": true,
+      "durationSeconds": 780,
+      "distanceMeters": 950,
+      "summary": null,
+      "message": null
+    }
+  ],
+  "recommendation": {
+    "foodMatchScore": 91.6,
+    "components": {
+      "cuisine": 100.0,
+      "budget": 100.0,
+      "rating": 90.0,
+      "distance": 57.3
+    },
+    "finalScores": [
+      { "mode": "WALK", "accessibilityScore": 56.7, "finalScore": 81.1 }
+    ],
+    "reasons": [
+      "Matches your malaysian restaurant search.",
+      "Fits your moderate budget (Google price level 2).",
+      "Rated 4.5/5 from 120 reviews.",
+      "640 m away in a straight line.",
+      "13 min walking route."
+    ]
+  }
+}
+```
+
+Rules:
+
+- Every component is 0-100 or `null`. Missing inputs are removed and the remaining
+  weights are renormalised; they are never treated as zero.
+- `foodMatchScore` is `null` unless at least two informative signals and at least one
+  quality signal (rating or distance) are available.
+- `finalScore = 0.70 x foodMatchScore + 0.30 x accessibilityScore`. It is `null` when
+  either input is unavailable.
+- Route failures degrade per mode: the place still returns, that route is
+  `available: false`, and its final score is `null`. The stricter
+  `/api/v1/routes/compare` keeps its **502/503** contract.
+- Unknown price adds "Price unknown" and never claims a budget fit.
+- `place.distanceMeters` is straight-line distance; `routes[].distanceMeters` is route
+  distance. They are labelled separately in the UI.
+
 ---
 
 ## 4. Planned endpoints
 
-Discovery and place details are implemented (sections 3.6 and 3.7). The remaining
-contracts below are still planned.
+Discovery, place details, recommendations and route comparison are implemented
+(sections 3.6, 3.7, 3.8 and 4.1). The remaining contracts below are still planned.
 
 ### 4.1 Route comparison — implemented
 

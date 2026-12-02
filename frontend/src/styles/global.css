@@ -1219,6 +1219,18 @@ code {
   font-size: 0.78rem;
 }
 
+.ml-route-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--ml-amber);
+  font-weight: 700;
+}
+
+.ml-route-score .bi {
+  font-size: 0.72rem;
+}
+
 .ml-route-loading {
   display: flex;
   align-items: center;
@@ -1516,6 +1528,34 @@ code {
   color: #7a4a00;
   font-size: 0.8rem;
   font-weight: 800;
+}
+
+.ml-component-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  list-style: none;
+}
+
+.ml-component-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px dashed var(--ml-border);
+  color: var(--ml-muted);
+  font-size: 0.88rem;
+}
+
+.ml-component-list li > span:last-child {
+  color: var(--ml-green-700);
+  font-weight: 700;
+}
+
+.ml-component-list li > span.is-unknown {
+  color: var(--ml-muted);
+  font-weight: 600;
 }
 
 .ml-hours-list {

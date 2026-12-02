@@ -43,6 +43,7 @@ class GooglePlacesClientTest {
 			.andExpect(method(HttpMethod.POST))
 			.andExpect(header("X-Goog-Api-Key", "test-key"))
 			.andExpect(header("X-Goog-FieldMask", containsString("places.priceLevel")))
+			.andExpect(header("X-Goog-FieldMask", containsString("places.types")))
 			.andExpect(header("X-Goog-FieldMask", containsString("places.currentOpeningHours.openNow")))
 			.andExpect(content().json("""
 				{
@@ -68,6 +69,7 @@ class GooglePlacesClientTest {
 				      "formattedAddress": "Jalan Example, Kuala Lumpur",
 				      "location": { "latitude": 3.14, "longitude": 101.69 },
 				      "primaryType": "malaysian_restaurant",
+				      "types": ["malaysian_restaurant", "restaurant"],
 				      "rating": 4.5,
 				      "userRatingCount": 120,
 				      "priceLevel": "PRICE_LEVEL_INEXPENSIVE",
@@ -93,6 +95,7 @@ class GooglePlacesClientTest {
 		assertEquals("Nasi Kandar Example", first.name());
 		assertEquals("Jalan Example, Kuala Lumpur", first.address());
 		assertEquals("malaysian_restaurant", first.category());
+		assertEquals(List.of("malaysian_restaurant", "restaurant"), first.types());
 		assertEquals(3.14, first.latitude());
 		assertEquals(4.5, first.rating());
 		assertEquals(120, first.reviewCount());
@@ -104,6 +107,7 @@ class GooglePlacesClientTest {
 		assertNull(second.priceLevel());
 		assertNull(second.openNow());
 		assertNull(second.category());
+		assertNull(second.types());
 	}
 
 	@Test
@@ -116,6 +120,7 @@ class GooglePlacesClientTest {
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("X-Goog-Api-Key", "test-key"))
 			.andExpect(header("X-Goog-FieldMask", containsString("regularOpeningHours.weekdayDescriptions")))
+			.andExpect(header("X-Goog-FieldMask", containsString("types")))
 			.andRespond(withSuccess("""
 				{
 				  "id": "ChIJ-place-1",
@@ -123,6 +128,7 @@ class GooglePlacesClientTest {
 				  "formattedAddress": "Jalan Example, Kuala Lumpur",
 				  "location": { "latitude": 3.14, "longitude": 101.69 },
 				  "primaryType": "malaysian_restaurant",
+				  "types": ["malaysian_restaurant", "restaurant"],
 				  "rating": 4.5,
 				  "userRatingCount": 120,
 				  "priceLevel": "PRICE_LEVEL_MODERATE",
@@ -145,6 +151,7 @@ class GooglePlacesClientTest {
 		server.verify();
 		assertEquals("ChIJ-place-1", detail.placeId());
 		assertEquals("Nasi Kandar Example", detail.name());
+		assertEquals(List.of("malaysian_restaurant", "restaurant"), detail.types());
 		assertEquals(2, detail.priceLevel());
 		assertEquals(Boolean.FALSE, detail.openNow());
 		assertEquals("03-1234 5678", detail.phoneNumber());

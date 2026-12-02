@@ -8,10 +8,12 @@ import com.makanlaah.dto.DiscoveryResponse;
 import com.makanlaah.dto.PlaceDetailsResponse;
 import com.makanlaah.dto.PlaceSummary;
 import com.makanlaah.exception.ApiException;
+import com.makanlaah.service.recommendation.RecommendationService;
+import com.makanlaah.service.recommendation.RecommendationService.FoodMatch;
+import com.makanlaah.service.recommendation.RecommendationService.PlaceSignals;
+import com.makanlaah.service.recommendation.RecommendationService.Preferences;
 import java.util.Comparator;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
@@ -31,9 +33,12 @@ public class DiscoveryService {
 	static final int DEFAULT_RADIUS_METERS = 1500;
 
 	private final PlaceProvider placeProvider;
+	private final RecommendationService recommendationService;
 
-	public DiscoveryService(PlaceProvider placeProvider) {
+	public DiscoveryService(PlaceProvider placeProvider,
+			RecommendationService recommendationService) {
 		this.placeProvider = placeProvider;
+		this.recommendationService = recommendationService;
 	}
 
 	public DiscoveryResponse discover(DiscoveryRequest request) {
@@ -45,10 +50,18 @@ public class DiscoveryService {
 		double lng = request.origin().lng();
 		requireCoordinates(lat, lng);
 
+		List<String> requestedFoodTypes = request.foodTypes() == null || request.foodTypes().isEmpty()
+			? null
+			: PlaceTypes.normalizePreferences(request.foodTypes());
+		List<String> searchTypes = requestedFoodTypes == null
+			? PlaceTypes.DEFAULT_SEARCH_TYPES
+			: requestedFoodTypes;
+
 		return search(lat, lng,
 			validateRadius(request.radiusMeters()),
 			validateBudget(request.budget()),
-			normalizeFoodTypes(request.foodTypes()),
+			searchTypes,
+			requestedFoodTypes,
 			Boolean.TRUE.equals(request.openNow()));
 	}
 
@@ -57,42 +70,32 @@ public class DiscoveryService {
 			String category, boolean openNow) {
 
 		requireCoordinates(lat, lng);
+
+		List<String> requestedFoodTypes = category == null || category.isBlank()
+			? null
+			: categoryTypes(category);
+		List<String> searchTypes = requestedFoodTypes == null
+			? PlaceTypes.DEFAULT_SEARCH_TYPES
+			: requestedFoodTypes;
+
 		return search(lat, lng,
 			validateRadius(radiusMeters),
 			validateBudget(budget),
-			categoryTypes(category),
+			searchTypes,
+			requestedFoodTypes,
 			openNow);
 	}
 
 	public PlaceDetailsResponse details(String placeId) {
 		PlaceDetail detail = this.placeProvider.placeDetails(placeId);
-
-		return new PlaceDetailsResponse(
-			detail.placeId(),
-			detail.name(),
-			detail.category(),
-			detail.address(),
-			detail.rating(),
-			detail.reviewCount(),
-			detail.priceLevel(),
-			null,
-			detail.openNow(),
-			null,
-			detail.latitude(),
-			detail.longitude(),
-			null,
-			null,
-			detail.phoneNumber(),
-			detail.website(),
-			detail.mapsUrl(),
-			detail.openingHours());
+		return PlaceMapper.details(detail, null, null, null);
 	}
 
 	private DiscoveryResponse search(double lat, double lng, int radiusMeters, Integer budget,
-			List<String> foodTypes, boolean openNow) {
+			List<String> searchTypes, List<String> requestedFoodTypes, boolean openNow) {
 
 		List<PlaceCandidate> candidates = this.placeProvider.searchNearby(
-			lat, lng, radiusMeters, Set.copyOf(foodTypes));
+			lat, lng, radiusMeters, Set.copyOf(searchTypes));
 
 		List<PlaceSummary> results = candidates == null
 			? List.of()
@@ -100,9 +103,13 @@ public class DiscoveryService {
 				.filter(Objects::nonNull)
 				.filter(candidate -> matchesBudget(candidate, budget))
 				.filter(candidate -> matchesOpenNow(candidate, openNow))
-				.map(candidate -> toSummary(candidate, lat, lng))
-				.sorted(Comparator.comparing(PlaceSummary::distanceMeters,
-					Comparator.nullsLast(Comparator.naturalOrder())))
+				.map(candidate -> toSummary(candidate, lat, lng, radiusMeters,
+					requestedFoodTypes, budget))
+				.sorted(Comparator
+					.comparing(PlaceSummary::score,
+						Comparator.nullsLast(Comparator.reverseOrder()))
+					.thenComparing(PlaceSummary::distanceMeters,
+						Comparator.nullsLast(Comparator.naturalOrder())))
 				.toList();
 
 		return DiscoveryResponse.of(results);
@@ -116,7 +123,22 @@ public class DiscoveryService {
 		return !openNow || Boolean.TRUE.equals(candidate.openNow());
 	}
 
-	private static PlaceSummary toSummary(PlaceCandidate candidate, double originLat, double originLng) {
+	private PlaceSummary toSummary(PlaceCandidate candidate, double originLat, double originLng,
+			int radiusMeters, List<String> requestedFoodTypes, Integer budget) {
+
+		Integer distance = distanceMeters(originLat, originLng,
+			candidate.latitude(), candidate.longitude());
+
+		FoodMatch foodMatch = this.recommendationService.foodMatch(
+			new PlaceSignals(
+				candidate.category(),
+				candidate.types(),
+				candidate.rating(),
+				candidate.reviewCount(),
+				candidate.priceLevel(),
+				distance),
+			new Preferences(requestedFoodTypes, budget, radiusMeters));
+
 		return new PlaceSummary(
 			candidate.placeId(),
 			candidate.name(),
@@ -125,15 +147,15 @@ public class DiscoveryService {
 			candidate.rating(),
 			candidate.reviewCount(),
 			candidate.priceLevel(),
-			distanceMeters(originLat, originLng, candidate.latitude(), candidate.longitude()),
+			distance,
 			candidate.openNow(),
 			// No backend photo proxy yet, so a photo URL would need the key in the
 			// browser. Stay honest and omit it.
 			null,
 			candidate.latitude(),
 			candidate.longitude(),
-			null,
-			null);
+			foodMatch.score(),
+			foodMatch.reasons());
 	}
 
 	/** Great-circle distance in metres; null when the provider gave no point. */
@@ -152,30 +174,11 @@ public class DiscoveryService {
 		return (int) Math.round(earthRadiusMeters * c);
 	}
 
-	private static List<String> normalizeFoodTypes(List<String> requested) {
-		if (requested == null || requested.isEmpty()) {
-			return PlaceTypes.DEFAULT_SEARCH_TYPES;
-		}
-
-		Set<String> types = new LinkedHashSet<>();
-		for (String value : requested) {
-			if (value == null) {
-				throw invalid("foodTypes must not contain blank values.");
-			}
-			String normalized = value.trim().toLowerCase(Locale.ROOT);
-			if (!PlaceTypes.FOOD_TYPES.contains(normalized)) {
-				throw invalid("foodTypes contains an unsupported place type.");
-			}
-			types.add(normalized);
-		}
-		return List.copyOf(types);
-	}
-
 	private static List<String> categoryTypes(String category) {
 		if (category == null || category.isBlank()) {
 			return PlaceTypes.DEFAULT_SEARCH_TYPES;
 		}
-		String normalized = category.trim().toLowerCase(Locale.ROOT);
+		String normalized = category.trim().toLowerCase(java.util.Locale.ROOT);
 		if (!PlaceTypes.FOOD_TYPES.contains(normalized)) {
 			throw invalid("category is not a supported place type.");
 		}

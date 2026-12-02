@@ -1,6 +1,6 @@
 # MAKAN LAAH! — System Architecture
 
-- **Status:** Phases 1-7 are implemented. Health, signed-in user data, guest discovery and place details are live; routes, recommendations and the final frontend/API reconciliation remain planned (see [`roadmap.md`](roadmap.md)). Live Google data still needs an API key on the backend.
+- **Status:** Phases 1-9 are implemented. Health, signed-in user data, guest discovery, place details, route comparison and explainable recommendations are live; the final frontend/API reconciliation remains planned (see [`roadmap.md`](roadmap.md)). Live Google data still needs an API key on the backend.
 - **Decision record:** [`decisions/0001-tech-stack.md`](decisions/0001-tech-stack.md)
 
 ---
@@ -71,8 +71,8 @@ Other rules:
 | Package | Responsibility | Status |
 | ------- | -------------- | ------ |
 | `controller` | HTTP endpoints, request binding, response codes. No business logic. | Health live |
-| `service` | Business orchestration: discovery, journey comparison, recommendation. | Package ready |
-| `service.recommendation` | Deterministic scoring + reasons (Phase 9). | Planned |
+| `service` | Business orchestration: discovery, journey comparison, recommendation. | Discovery, routes, recommendation live |
+| `service.recommendation` | Deterministic scoring + reasons (Phase 9). | Live (Phase 9) |
 | `client` | Google Places / Routes HTTP clients, timeouts, provider error mapping. | Package ready |
 | `dto` | API request/response records. Never expose provider payloads or entities. | Health live |
 | `entity` | JPA entities mirroring the Flyway schema. | Flyway ready; entities Phase 6 |
@@ -146,7 +146,26 @@ Browser shows three cards side by side
 Modes run concurrently with per-call timeouts. A missing transit route returns
 `available: false` with a message — it must not fail the whole response.
 
-### 5.3 Signed-in saved place (Phase 6)
+### 5.3 Place recommendation (Phase 9)
+
+```
+Browser
+  → POST /api/v1/recommendations
+  → RecommendationController
+  → PlaceRecommendationService
+      → PlaceProvider → Google Places details
+      → RecommendationService → FoodMatch + reasons
+      → RouteProvider → walking / driving / transit durations
+      → RecommendationService → per-mode Accessibility + FinalScore
+  → place + routes + recommendation DTO
+Browser shows food match, component breakdown, reasons and per-mode scores
+```
+
+Route failures are contained per mode: the place still renders and the failed mode's
+final score is `null`. Discovery reuses the same `RecommendationService`, so card scores
+and the details page cannot drift apart.
+
+### 5.4 Signed-in saved place (Phase 6)
 
 ```
 Browser signs in with Supabase Auth → receives access token (JWT)
@@ -180,19 +199,37 @@ Output:
 
 ```json
 {
-  "foodMatchScore": 82.5,
-  "finalScores": { "WALK": 78.0, "DRIVE": 84.5, "TRANSIT": null },
-  "reasons": ["Cuisine match", "8 min walk", "4.5★ from 120 reviews"]
+  "foodMatchScore": 91.6,
+  "components": {
+    "cuisine": 100.0,
+    "budget": 100.0,
+    "rating": 90.0,
+    "distance": 57.3
+  },
+  "finalScores": [
+    { "mode": "WALK", "accessibilityScore": 56.7, "finalScore": 81.1 }
+  ],
+  "reasons": [
+    "Matches your malaysian restaurant search.",
+    "Rated 4.5/5 from 120 reviews.",
+    "640 m away in a straight line.",
+    "13 min walking route."
+  ]
 }
 ```
 
 Rules:
 
-- Weights live in one class and are unit-tested; no black-box ML.
+- Weights and travel targets live in `RecommendationWeights` and are unit-tested; no
+  black-box ML.
+- Missing components are removed and the remaining weights renormalised. A score is
+  shown only with at least two informative signals and at least one quality signal
+  (rating or distance).
 - Every score must be explainable in one sentence for the demo.
 - **Never invent prices.** Missing price → “Price unknown”, and no claim that the
   place fits the budget.
 - Missing route → “Unavailable”; never score with a fabricated duration.
+  `finalScore` is `null` when food match or accessibility is unavailable.
 - Straight-line distance and route distance are labelled separately.
 - Missing ratings/inputs degrade gracefully and visibly, never crash or guess.
 

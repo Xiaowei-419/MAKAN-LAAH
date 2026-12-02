@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
-import { formatDistance, formatDuration } from '../lib/format'
+import { formatDistance, formatDuration, formatScore } from '../lib/format'
 import { TRANSPORT_OPTIONS, transportOption } from '../lib/searchOptions'
+import type { RecommendationModeScore } from '../types/recommendation'
 import type { TransportMode, TransportRoute } from '../types/transport'
 
 interface TransportComparisonProps {
   routes: TransportRoute[] | null
+  finalScores?: RecommendationModeScore[] | null
   loading?: boolean
   error?: string | null
   onRetry?: () => void
@@ -19,6 +21,7 @@ function modeLabel(mode: TransportMode): string {
 
 export default function TransportComparison({
   routes,
+  finalScores,
   loading = false,
   error = null,
   onRetry,
@@ -27,6 +30,7 @@ export default function TransportComparison({
   pendingMessage,
 }: TransportComparisonProps) {
   const byMode = new Map((routes ?? []).map((route) => [route.mode, route]))
+  const scoreByMode = new Map((finalScores ?? []).map((score) => [score.mode, score]))
   const showRows = Array.isArray(routes) && !loading && !error
 
   return (
@@ -82,6 +86,7 @@ export default function TransportComparison({
             const available = route?.available === true
             const duration = formatDuration(route?.durationSeconds)
             const distance = formatDistance(route?.distanceMeters)
+            const finalScore = formatScore(scoreByMode.get(option.value)?.finalScore)
 
             return (
               <li
@@ -105,7 +110,13 @@ export default function TransportComparison({
                       <>
                         {distance && <span>{distance}</span>}
                         {route?.summary && <span>{route.summary}</span>}
-                        {!distance && !route?.summary && <span>Route found</span>}
+                        {finalScore && (
+                          <span className="ml-route-score">
+                            <i className="bi bi-stars" aria-hidden="true"></i>
+                            Overall {finalScore}
+                          </span>
+                        )}
+                        {!distance && !route?.summary && !finalScore && <span>Route found</span>}
                       </>
                     ) : (
                       <span>{route?.message ?? `No ${modeLabel(option.value).toLowerCase()} route found.`}</span>

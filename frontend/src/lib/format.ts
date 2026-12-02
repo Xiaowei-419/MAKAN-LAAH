@@ -53,12 +53,15 @@ export function formatPriceLevel(level?: number | null): string | null {
   return PRICE_LEVEL_LABELS[level] ?? null
 }
 
-/** Accepts both 0–1 (planned contract) and 0–100 scores. */
+/**
+ * Scores from the API are 0–100. Values are clamped defensively so a bad
+ * payload cannot render a misleading percentage.
+ */
 export function formatScore(score?: number | null): string | null {
   if (score === null || score === undefined || !Number.isFinite(score)) {
     return null
   }
-  const percent = score <= 1 ? score * 100 : score
+  const percent = Math.max(0, Math.min(100, score))
   return `${Math.round(percent)}% match`
 }
 

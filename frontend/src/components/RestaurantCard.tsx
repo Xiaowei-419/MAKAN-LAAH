@@ -16,9 +16,18 @@ interface RestaurantCardProps {
   origin?: Coordinates | null
   rank?: number
   actions?: ReactNode
+  budget?: number | null
+  category?: string | null
+  radiusMeters?: number | null
 }
 
-function buildDetailsHref(place: NearbyPlace, origin?: Coordinates | null): string {
+function buildDetailsHref(
+  place: NearbyPlace,
+  origin?: Coordinates | null,
+  budget?: number | null,
+  category?: string | null,
+  radiusMeters?: number | null,
+): string {
   const params = new URLSearchParams()
   if (origin) {
     params.set('originLat', String(origin.lat))
@@ -30,11 +39,28 @@ function buildDetailsHref(place: NearbyPlace, origin?: Coordinates | null): stri
   if (place.lng !== null && place.lng !== undefined) {
     params.set('destLng', String(place.lng))
   }
+  if (budget !== null && budget !== undefined) {
+    params.set('budget', String(budget))
+  }
+  if (category) {
+    params.set('category', category)
+  }
+  if (radiusMeters !== null && radiusMeters !== undefined) {
+    params.set('radiusMeters', String(radiusMeters))
+  }
   const query = params.toString()
   return `/restaurants/${encodeURIComponent(place.placeId)}${query ? `?${query}` : ''}`
 }
 
-export default function RestaurantCard({ place, origin, rank, actions }: RestaurantCardProps) {
+export default function RestaurantCard({
+  place,
+  origin,
+  rank,
+  actions,
+  budget,
+  category,
+  radiusMeters,
+}: RestaurantCardProps) {
   const [imageFailed, setImageFailed] = useState(false)
 
   const rating = formatRating(place.rating)
@@ -42,10 +68,10 @@ export default function RestaurantCard({ place, origin, rank, actions }: Restaur
   const distance = formatDistance(place.distanceMeters)
   const price = formatPriceLevel(place.priceLevel)
   const score = formatScore(place.score)
-  const category = humanizeCategory(place.category)
+  const categoryName = humanizeCategory(place.category)
   const reasons = (place.reasons ?? []).filter(Boolean)
   const hasPhoto = Boolean(place.photoUrl) && !imageFailed
-  const detailsHref = buildDetailsHref(place, origin)
+  const detailsHref = buildDetailsHref(place, origin, budget, category, radiusMeters)
 
   return (
     <article className="ml-restaurant-card h-100">
@@ -66,12 +92,12 @@ export default function RestaurantCard({ place, origin, rank, actions }: Restaur
           )}
         </div>
 
-        {score && <span className="ml-score-badge">{score}</span>}
+        {score !== null && <span className="ml-score-badge">{score}</span>}
         {!hasPhoto && <span className="ml-photo-note">No photo available</span>}
       </div>
 
       <div className="ml-restaurant-body">
-        {category && <p className="ml-restaurant-category mb-1">{category}</p>}
+        {categoryName && <p className="ml-restaurant-category mb-1">{categoryName}</p>}
         <h2 className="h5 fw-bold mb-2">{place.name}</h2>
 
         <div className="ml-meta-row">

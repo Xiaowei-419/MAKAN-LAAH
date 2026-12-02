@@ -41,6 +41,7 @@ public class GooglePlacesClient implements PlaceProvider {
 		"places.formattedAddress",
 		"places.location",
 		"places.primaryType",
+		"places.types",
 		"places.rating",
 		"places.userRatingCount",
 		"places.priceLevel",
@@ -53,6 +54,7 @@ public class GooglePlacesClient implements PlaceProvider {
 		"formattedAddress",
 		"location",
 		"primaryType",
+		"types",
 		"rating",
 		"userRatingCount",
 		"priceLevel",
@@ -197,6 +199,7 @@ public class GooglePlacesClient implements PlaceProvider {
 			name,
 			trimToNull(place.formattedAddress()),
 			trimToNull(place.primaryType()),
+			types(place),
 			latitude(place),
 			longitude(place),
 			place.rating(),
@@ -225,6 +228,7 @@ public class GooglePlacesClient implements PlaceProvider {
 			name,
 			trimToNull(place.formattedAddress()),
 			trimToNull(place.primaryType()),
+			types(place),
 			latitude(place),
 			longitude(place),
 			place.rating(),
@@ -251,6 +255,18 @@ public class GooglePlacesClient implements PlaceProvider {
 
 	private static String displayName(GooglePlace place) {
 		return place.displayName() == null ? null : trimToNull(place.displayName().text());
+	}
+
+	/** All provider types, used for transparent cuisine matching. */
+	private static List<String> types(GooglePlace place) {
+		if (place.types() == null) {
+			return null;
+		}
+		List<String> types = place.types().stream()
+			.map(GooglePlacesClient::trimToNull)
+			.filter(Objects::nonNull)
+			.toList();
+		return types.isEmpty() ? null : types;
 	}
 
 	private static Double latitude(GooglePlace place) {
@@ -312,6 +328,7 @@ public class GooglePlacesClient implements PlaceProvider {
 			String formattedAddress,
 			LatLng location,
 			String primaryType,
+			List<String> types,
 			Double rating,
 			Integer userRatingCount,
 			String priceLevel,

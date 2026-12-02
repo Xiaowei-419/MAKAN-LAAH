@@ -12,6 +12,7 @@ import com.makanlaah.dto.DiscoveryRequest;
 import com.makanlaah.dto.DiscoveryResponse;
 import com.makanlaah.dto.PlaceDetailsResponse;
 import com.makanlaah.exception.ApiException;
+import com.makanlaah.service.recommendation.RecommendationService;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -27,7 +28,7 @@ class DiscoveryServiceTest {
 			candidate("unknown-open", 2, null),
 			candidate("unknown-price", null, true),
 			candidate("closed", 2, false));
-		DiscoveryService service = new DiscoveryService(provider);
+		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
 
 		DiscoveryResponse response = service.discover(new DiscoveryRequest(
 			new DiscoveryRequest.Origin(3.139, 101.6869), 1500, 2, null, true, null));
@@ -42,7 +43,7 @@ class DiscoveryServiceTest {
 		provider.candidates = List.of(
 			candidateAt("far", 3.140, 101.6869),
 			candidateAt("near", 3.139, 101.6869));
-		DiscoveryService service = new DiscoveryService(provider);
+		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
 
 		DiscoveryResponse response = service.nearby(3.139, 101.6869, null, null, null, false);
 
@@ -53,12 +54,29 @@ class DiscoveryServiceTest {
 		int farDistance = response.results().get(1).distanceMeters();
 		// 0.001 degrees of latitude is roughly 111 m.
 		assertTrue(farDistance >= 105 && farDistance <= 115, "unexpected distance " + farDistance);
+
+		assertTrue(response.results().get(0).score() > response.results().get(1).score());
+		assertTrue(response.results().get(0).reasons().stream()
+			.anyMatch(reason -> reason.contains("straight line")));
+	}
+
+	@Test
+	void aFartherPlaceWithABetterRatingCanOutrankANearerOne() {
+		FakeProvider provider = new FakeProvider();
+		provider.candidates = List.of(
+			candidateAtWithRating("near-low", 3.139, 101.6869, 1.0),
+			candidateAtWithRating("far-high", 3.1435, 101.6869, 5.0));
+		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
+
+		DiscoveryResponse response = service.nearby(3.139, 101.6869, null, null, null, false);
+
+		assertEquals("far-high", response.results().get(0).placeId());
 	}
 
 	@Test
 	void noFoodTypeUsesTheFoodDefaultsNotEveryPlaceType() {
 		FakeProvider provider = new FakeProvider();
-		DiscoveryService service = new DiscoveryService(provider);
+		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
 
 		service.nearby(3.139, 101.6869, null, null, null, false);
 
@@ -70,7 +88,7 @@ class DiscoveryServiceTest {
 	@Test
 	void aChosenCategoryIsSentToTheProvider() {
 		FakeProvider provider = new FakeProvider();
-		DiscoveryService service = new DiscoveryService(provider);
+		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
 
 		service.nearby(3.139, 101.6869, 1000, null, "cafe", false);
 
@@ -81,7 +99,7 @@ class DiscoveryServiceTest {
 	@Test
 	void unsupportedCategoryIsRejectedBeforeCallingTheProvider() {
 		FakeProvider provider = new FakeProvider();
-		DiscoveryService service = new DiscoveryService(provider);
+		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
 
 		ApiException exception = assertThrows(ApiException.class,
 			() -> service.nearby(3.139, 101.6869, null, null, "mamak", false));
@@ -94,7 +112,7 @@ class DiscoveryServiceTest {
 	@Test
 	void invalidCoordinatesAreRejected() {
 		FakeProvider provider = new FakeProvider();
-		DiscoveryService service = new DiscoveryService(provider);
+		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
 
 		ApiException exception = assertThrows(ApiException.class,
 			() -> service.nearby(91, 101.6869, null, null, null, false));
@@ -105,10 +123,11 @@ class DiscoveryServiceTest {
 	@Test
 	void detailsStayFlatAndDoNotInventScoreOrDistance() {
 		FakeProvider provider = new FakeProvider();
-		provider.detail = new PlaceDetail("ChIJ-1", "Example", "Jalan Example", "cafe", 3.14, 101.69,
+		provider.detail = new PlaceDetail("ChIJ-1", "Example", "Jalan Example", "cafe",
+			List.of("cafe", "restaurant"), 3.14, 101.69,
 			4.2, 10, 2, true, "03-1234 5678", "https://example.test",
 			"https://maps.google.com/?cid=1", List.of("Monday: 9:00 AM - 5:00 PM"));
-		DiscoveryService service = new DiscoveryService(provider);
+		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
 
 		PlaceDetailsResponse details = service.details("ChIJ-1");
 
@@ -126,13 +145,19 @@ class DiscoveryServiceTest {
 	}
 
 	private static PlaceCandidate candidate(String id, Integer priceLevel, Boolean openNow) {
-		return new PlaceCandidate(id, id, "Address", "restaurant", 3.139, 101.6869,
-			4.0, 10, priceLevel, openNow);
+		return new PlaceCandidate(id, id, "Address", "restaurant", List.of("restaurant"),
+			3.139, 101.6869, 4.0, 10, priceLevel, openNow);
 	}
 
 	private static PlaceCandidate candidateAt(String id, double lat, double lng) {
-		return new PlaceCandidate(id, id, "Address", "restaurant", lat, lng,
-			4.0, 10, 2, true);
+		return new PlaceCandidate(id, id, "Address", "restaurant", List.of("restaurant"),
+			lat, lng, 4.0, 10, 2, true);
+	}
+
+	private static PlaceCandidate candidateAtWithRating(String id, double lat, double lng,
+			double rating) {
+		return new PlaceCandidate(id, id, "Address", "restaurant", List.of("restaurant"),
+			lat, lng, rating, 100, 2, true);
 	}
 
 	private static final class FakeProvider implements PlaceProvider {

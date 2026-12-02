@@ -6,10 +6,7 @@ import com.makanlaah.client.RouteProvider.TravelMode;
 import com.makanlaah.dto.RouteCompareRequest;
 import com.makanlaah.dto.RouteComparisonResponse;
 import com.makanlaah.exception.ApiException;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -22,9 +19,6 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class RouteService {
-
-	private static final List<TravelMode> ALL_MODES = List.of(
-		TravelMode.WALK, TravelMode.DRIVE, TravelMode.TRANSIT);
 
 	private final RouteProvider routeProvider;
 
@@ -44,7 +38,7 @@ public class RouteService {
 		requireCoordinates(originLat, originLng);
 		requireCoordinates(destLat, destLng);
 
-		List<RouteComparisonResponse.RouteOption> options = normalizeModes(request.modes()).stream()
+		List<RouteComparisonResponse.RouteOption> options = RouteModes.normalize(request.modes()).stream()
 			.map(mode -> option(mode, originLat, originLng, destLat, destLng))
 			.toList();
 
@@ -65,26 +59,6 @@ public class RouteService {
 
 		return new RouteComparisonResponse.RouteOption(
 			mode.name(), true, leg.durationSeconds(), leg.distanceMeters(), null, null);
-	}
-
-	private static List<TravelMode> normalizeModes(List<String> requested) {
-		if (requested == null || requested.isEmpty()) {
-			return ALL_MODES;
-		}
-
-		Set<TravelMode> modes = new LinkedHashSet<>();
-		for (String value : requested) {
-			if (value == null || value.isBlank()) {
-				throw invalid("modes must not contain blank values.");
-			}
-			try {
-				modes.add(TravelMode.valueOf(value.trim().toUpperCase(Locale.ROOT)));
-			}
-			catch (IllegalArgumentException exception) {
-				throw invalid("modes contains an unsupported travel mode.");
-			}
-		}
-		return List.copyOf(modes);
 	}
 
 	private static String noRouteMessage(TravelMode mode) {
