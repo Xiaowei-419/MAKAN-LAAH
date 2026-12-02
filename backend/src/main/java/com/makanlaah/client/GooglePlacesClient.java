@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -71,7 +72,8 @@ public class GooglePlacesClient implements PlaceProvider {
 	private final String languageCode;
 	private final String regionCode;
 
-	public GooglePlacesClient(RestClient restClient, GooglePlacesProperties properties) {
+	public GooglePlacesClient(@Qualifier("googlePlacesRestClient") RestClient restClient,
+			GooglePlacesProperties properties) {
 		this.restClient = restClient;
 		this.apiKey = properties.apiKey();
 		this.maxResults = properties.maxResults();

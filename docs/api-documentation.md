@@ -227,7 +227,7 @@ Rules:
   price level is excluded while the filter is active; it is never assumed to be cheap.
 - `openNow` keeps only places Google reports as open; unknown opening state is excluded.
 - `distanceMeters` is the straight-line (haversine) distance from the origin, not a
-  travel route. Route distances arrive in Phase 8.
+  travel route. Route distances come from `/api/v1/routes/compare`.
 - `score`, `reasons` and `photoUrl` are `null` in Phase 7. Scores arrive in Phase 9;
   photos need a backend proxy so the Google key never reaches the browser.
 - When no API key is configured the endpoint returns **503**
@@ -270,9 +270,12 @@ return **404** `NOT_FOUND`. Missing or malformed ids return **400** `INVALID_REQ
 Discovery and place details are implemented (sections 3.6 and 3.7). The remaining
 contracts below are still planned.
 
-### 4.1 Route comparison - Phase 8
+### 4.1 Route comparison — implemented
 
 `POST /api/v1/routes/compare`
+
+`modes` is optional and defaults to all three. An unknown mode is a `400`.
+Requests are public, like discovery.
 
 ```json
 {
@@ -282,21 +285,23 @@ contracts below are still planned.
 }
 ```
 
-Proposed response:
+Response:
 
 ```json
 {
   "origin": { "lat": 3.139, "lng": 101.6869 },
   "destination": { "lat": 3.145, "lng": 101.692 },
   "modes": [
-    { "mode": "WALK", "available": true, "durationSeconds": 480, "distanceMeters": 640 },
-    { "mode": "DRIVE", "available": true, "durationSeconds": 300, "distanceMeters": 2100 },
-    { "mode": "TRANSIT", "available": false, "durationSeconds": null, "distanceMeters": null }
+    { "mode": "WALK", "available": true, "durationSeconds": 480, "distanceMeters": 640, "summary": null, "message": null },
+    { "mode": "DRIVE", "available": true, "durationSeconds": 300, "distanceMeters": 2100, "summary": null, "message": null },
+    { "mode": "TRANSIT", "available": false, "durationSeconds": null, "distanceMeters": null, "summary": null, "message": "No transit route found." }
   ]
 }
 ```
 
 A missing mode is `available: false`, not a 500 and not a fabricated duration.
+When no key is configured the endpoint returns **503** `PROVIDER_NOT_CONFIGURED`;
+provider failures and timeouts return **502** `ROUTE_PROVIDER_ERROR`.
 
 ### 4.2 Saved places and history — implemented
 

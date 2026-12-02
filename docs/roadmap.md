@@ -151,14 +151,15 @@ stays visibly missing. *Pending a real Google API key.*
 
 ---
 
-## Phase 8 - Google Routes API integration (next)
+## Phase 8 — Google Routes API integration ✅
 
-- [ ] Compute Routes client for `WALK`, `DRIVE`, `TRANSIT`
-- [ ] `POST /api/v1/routes/compare` using the user's origin and the real destination
-- [ ] Real duration/distance only; `available: false` when no route is returned
-- [ ] Route only the top 3–5 candidates initially to control quota
-- [ ] Power the existing transport comparison card with live routes
-- [ ] Handle timeouts and provider failures without fabrication
+- [x] Compute Routes client for `WALK`, `DRIVE`, `TRANSIT`
+- [x] `POST /api/v1/routes/compare` using the user's origin and the real destination
+- [x] Real duration/distance only; `available: false` when no route is returned
+- [x] Routes are computed on demand for one restaurant, so the results grid never
+      fans out into dozens of provider calls
+- [x] Power the existing transport comparison card with live routes
+- [x] Handle timeouts and provider failures without fabrication
 
 **Exit criteria:** a judge can compare all three modes for one restaurant, and an
 unavailable mode is clearly labelled.

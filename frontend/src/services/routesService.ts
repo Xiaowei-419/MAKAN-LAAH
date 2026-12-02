@@ -1,5 +1,4 @@
-import { buildQuery } from '../lib/query'
-import type { RouteComparisonResponse } from '../types/transport'
+import type { RouteComparisonResponse, TransportMode } from '../types/transport'
 import { apiRequest } from './apiClient'
 
 export interface RouteComparisonParams {
@@ -7,19 +6,21 @@ export interface RouteComparisonParams {
   originLng: number
   destLat: number
   destLng: number
+  modes?: TransportMode[]
 }
 
-/** Planned `GET /api/routes/compare` — public in Phase 8. */
-export async function compareRoutes(
+/** `POST /api/v1/routes/compare` — public. */
+export function compareRoutes(
   params: RouteComparisonParams,
   signal?: AbortSignal,
 ): Promise<RouteComparisonResponse> {
-  const query = buildQuery({
-    originLat: params.originLat,
-    originLng: params.originLng,
-    destLat: params.destLat,
-    destLng: params.destLng,
+  return apiRequest<RouteComparisonResponse>('/api/v1/routes/compare', {
+    method: 'POST',
+    signal,
+    body: {
+      origin: { lat: params.originLat, lng: params.originLng },
+      destination: { lat: params.destLat, lng: params.destLng },
+      modes: params.modes,
+    },
   })
-
-  return apiRequest<RouteComparisonResponse>(`/api/routes/compare${query}`, { signal })
 }

@@ -46,6 +46,7 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/v1/health", "/api/health").permitAll()
 				// Guest discovery: browsing must work without an account.
 				.requestMatchers(HttpMethod.POST, "/api/v1/discovery").permitAll()
+				.requestMatchers(HttpMethod.POST, "/api/v1/routes/compare").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/v1/places/**").permitAll()
 				.requestMatchers("/error").permitAll()
 				.requestMatchers("/api/v1/**").authenticated()

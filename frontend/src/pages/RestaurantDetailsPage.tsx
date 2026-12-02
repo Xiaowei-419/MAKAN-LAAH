@@ -235,9 +235,7 @@ export default function RestaurantDetailsPage() {
 
   const routeError =
     routeState.status === 'error'
-      ? apiErrorStatus(routeState.error) === 403
-        ? 'The routes API is scheduled for Phase 8. Walking, car and transit comparison will appear when it is connected.'
-        : friendlyApiError(routeState.error, 'Could not compare journeys.')
+      ? friendlyApiError(routeState.error, 'Could not compare journeys.')
       : null
 
   return (

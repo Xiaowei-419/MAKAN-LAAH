@@ -37,6 +37,16 @@ app:
       language-code: ${GOOGLE_PLACES_LANGUAGE:en}
       # Malaysia-first address formatting.
       region-code: ${GOOGLE_PLACES_REGION:MY}
+    routes:
+      # Reuses the same server-side Google key. When blank the route endpoint
+      # returns 503 PROVIDER_NOT_CONFIGURED.
+      api-key: ${GOOGLE_MAPS_API_KEY:}
+      base-url: ${GOOGLE_ROUTES_BASE_URL:https://routes.googleapis.com}
+      connect-timeout: ${GOOGLE_ROUTES_CONNECT_TIMEOUT:3s}
+      # Route computation can take longer than a nearby search.
+      read-timeout: ${GOOGLE_ROUTES_READ_TIMEOUT:8s}
+      language-code: ${GOOGLE_ROUTES_LANGUAGE:en}
+      region-code: ${GOOGLE_ROUTES_REGION:MY}
   security:
     jwt:
       # Supabase JWT issuer, e.g. https://<project-ref>.supabase.co/auth/v1
