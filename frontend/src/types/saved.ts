@@ -1,13 +1,15 @@
+/**
+ * A saved place as returned by `/api/v1/saved-places`.
+ *
+ * The database currently stores only the provider place id, an optional note and
+ * the save timestamp. Display data (name, rating, photo) is not stored, so the UI
+ * must link back to the place id instead of inventing details.
+ */
 export interface SavedPlace {
+  id: string
   placeId: string
-  name: string
-  address?: string | null
-  category?: string | null
-  rating?: number | null
-  photoUrl?: string | null
-  lat?: number | null
-  lng?: number | null
-  savedAt?: string | null
+  note: string | null
+  createdAt: string
 }
 
 export interface SavedPlacesResponse {
@@ -15,17 +17,7 @@ export interface SavedPlacesResponse {
   count: number
 }
 
-export interface SavedPlaceSnapshot {
-  name: string
-  address?: string | null
-  category?: string | null
-  rating?: number | null
-  photoUrl?: string | null
-  lat?: number | null
-  lng?: number | null
-}
-
 export interface SavePlaceInput {
   placeId: string
-  snapshot: SavedPlaceSnapshot
+  note?: string | null
 }

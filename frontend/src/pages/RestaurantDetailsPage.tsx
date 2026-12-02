@@ -96,18 +96,7 @@ export default function RestaurantDetailsPage() {
         await removeSavedPlace(accessToken, details.placeId)
         setSaved(false)
       } else {
-        await savePlace(accessToken, {
-          placeId: details.placeId,
-          snapshot: {
-            name: details.name,
-            address: details.address,
-            category: details.category,
-            rating: details.rating,
-            photoUrl: details.photoUrl,
-            lat: details.lat,
-            lng: details.lng,
-          },
-        })
+        await savePlace(accessToken, { placeId: details.placeId })
         setSaved(true)
       }
     } catch (error) {

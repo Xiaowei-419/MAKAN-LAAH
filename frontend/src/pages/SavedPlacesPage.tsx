@@ -1,17 +1,12 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import PageLoader from '../components/PageLoader'
-import RestaurantCard from '../components/RestaurantCard'
-import SetupNotice from '../components/SetupNotice'
 import StatePanel from '../components/StatePanel'
 import { useAuth } from '../hooks/useAuth'
 import { useSavedPlaces } from '../hooks/useSavedPlaces'
 import { apiErrorStatus, friendlyApiError } from '../lib/apiError'
 import { displayNameFromEmail } from '../lib/format'
 import { removeSavedPlace } from '../services/savedService'
-
-const API_DOCS_URL =
-  'https://github.com/Xiaowei-419/MAKAN-LAAH/blob/main/docs/api-documentation.md'
 
 export default function SavedPlacesPage() {
   const { user, accessToken } = useAuth()
@@ -79,35 +74,17 @@ export default function SavedPlacesPage() {
         )}
 
         {state.status === 'error' && errorStatus === 403 && (
-          <SetupNotice
-            title="Saved places are not connected yet"
+          <StatePanel
+            tone="info"
             icon="bi-plug"
+            title="Saved places are not connected yet"
+            message="Sign-in works, but the server is not connected to the saved-places database yet."
             actions={
-              <>
-                <Link to="/discover" className="btn ml-btn-primary">
-                  Back to discovery
-                </Link>
-                <a
-                  href={API_DOCS_URL}
-                  className="btn btn-outline-dark"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Read the API contract
-                </a>
-              </>
+              <Link to="/discover" className="btn ml-btn-primary">
+                Back to discovery
+              </Link>
             }
-          >
-            <p>
-              Sign-in works through Supabase Auth, but the personal{' '}
-              <code>/api/saved</code> endpoint is scheduled for Phase 9. Your account is
-              valid — there is simply no saved-places API to call yet.
-            </p>
-            <p className="small text-muted mb-0">
-              Nothing here is faked. Saved cards will appear once the backend endpoint is
-              available.
-            </p>
-          </SetupNotice>
+          />
         )}
 
         {state.status === 'error' && errorStatus === 401 && (
@@ -167,10 +144,22 @@ export default function SavedPlacesPage() {
 
                 <div className="row g-4">
                   {state.data.results.map((place) => (
-                    <div className="col-md-6 col-xl-4" key={place.placeId}>
-                      <RestaurantCard
-                        place={place}
-                        actions={
+                    <div className="col-md-6 col-xl-4" key={place.id}>
+                      <article className="ml-restaurant-card h-100 d-flex flex-column p-3">
+                        <p className="ml-eyebrow mb-1">Saved place</p>
+                        <h2 className="h6 fw-bold text-break mb-2">{place.placeId}</h2>
+                        {place.note && <p className="small text-muted mb-2">{place.note}</p>}
+                        <p className="small text-muted mb-3">
+                          Only the place id is stored today. Open it to load the current
+                          details from the provider.
+                        </p>
+                        <div className="d-flex gap-2 mt-auto">
+                          <Link
+                            to={`/restaurants/${encodeURIComponent(place.placeId)}`}
+                            className="btn btn-sm btn-outline-dark"
+                          >
+                            View place
+                          </Link>
                           <button
                             type="button"
                             className="btn btn-sm btn-outline-danger"
@@ -179,8 +168,8 @@ export default function SavedPlacesPage() {
                           >
                             {removingId === place.placeId ? 'Removing…' : 'Remove'}
                           </button>
-                        }
-                      />
+                        </div>
+                      </article>
                     </div>
                   ))}
                 </div>
