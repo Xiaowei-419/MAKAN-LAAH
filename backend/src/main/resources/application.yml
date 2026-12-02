@@ -23,6 +23,20 @@ app:
   cors:
     # Comma-separated list of allowed browser origins.
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  google:
+    places:
+      # Server-side key for Google Places API (New). Keep it in backend/.env or
+      # the deployment secret store; it is never sent to the browser.
+      # When blank the discovery endpoints return 503 PROVIDER_NOT_CONFIGURED.
+      api-key: ${GOOGLE_MAPS_API_KEY:}
+      base-url: ${GOOGLE_PLACES_BASE_URL:https://places.googleapis.com}
+      connect-timeout: ${GOOGLE_PLACES_CONNECT_TIMEOUT:3s}
+      read-timeout: ${GOOGLE_PLACES_READ_TIMEOUT:6s}
+      # Nearby Search allows 1-20; the API clamps larger values.
+      max-results: ${GOOGLE_PLACES_MAX_RESULTS:20}
+      language-code: ${GOOGLE_PLACES_LANGUAGE:en}
+      # Malaysia-first address formatting.
+      region-code: ${GOOGLE_PLACES_REGION:MY}
   security:
     jwt:
       # Supabase JWT issuer, e.g. https://<project-ref>.supabase.co/auth/v1

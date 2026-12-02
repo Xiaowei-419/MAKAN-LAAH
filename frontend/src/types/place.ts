@@ -1,7 +1,7 @@
 /**
- * Mirrors the planned `/api/places/*` contracts. Fields are optional because the
- * Google Places API does not always return a rating, price level, photo or hours.
- * The UI must omit what it does not have — never invent it.
+ * Mirrors the implemented `/api/v1/places/*` contracts. Fields are optional
+ * because the Google Places API does not always return a rating, price level,
+ * photo or hours. The UI must omit what it does not have — never invent it.
  */
 export interface NearbyPlace {
   placeId: string

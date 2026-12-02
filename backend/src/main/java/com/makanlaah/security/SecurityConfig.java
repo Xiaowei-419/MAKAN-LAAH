@@ -14,8 +14,8 @@ import org.springframework.security.web.SecurityFilterChain;
 /**
  * API security.
  *
- * <p>Default-deny: only the public health endpoints are reachable without a
- * token. Every other {@code /api/v1/**} path needs a Supabase access token that
+ * <p>Default-deny: health, guest discovery and place details are reachable without
+ * a token. Every other {@code /api/v1/**} path needs a Supabase access token that
  * passes {@link SupabaseJwtDecoders} validation.</p>
  *
  * <p>When {@code app.security.jwt.issuer-uri} is blank (database-free default
@@ -44,6 +44,9 @@ public class SecurityConfig {
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/v1/health", "/api/health").permitAll()
+				// Guest discovery: browsing must work without an account.
+				.requestMatchers(HttpMethod.POST, "/api/v1/discovery").permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/v1/places/**").permitAll()
 				.requestMatchers("/error").permitAll()
 				.requestMatchers("/api/v1/**").authenticated()
 				.anyRequest().denyAll())

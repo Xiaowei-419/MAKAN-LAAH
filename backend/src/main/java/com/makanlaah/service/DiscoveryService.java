@@ -1,0 +1,215 @@
+package com.makanlaah.service;
+
+import com.makanlaah.client.PlaceProvider;
+import com.makanlaah.client.PlaceProvider.PlaceCandidate;
+import com.makanlaah.client.PlaceProvider.PlaceDetail;
+import com.makanlaah.dto.DiscoveryRequest;
+import com.makanlaah.dto.DiscoveryResponse;
+import com.makanlaah.dto.PlaceDetailsResponse;
+import com.makanlaah.dto.PlaceSummary;
+import com.makanlaah.exception.ApiException;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+
+/**
+ * Guest discovery orchestration.
+ *
+ * <p>All rules here are deliberately truthful: a place is only removed by a
+ * filter when the provider actually supplied the field. When a budget or
+ * open-now filter is set, a place with an unknown value is excluded rather than
+ * guessed into or out of the result set.</p>
+ */
+@Service
+public class DiscoveryService {
+
+	static final int DEFAULT_RADIUS_METERS = 1500;
+
+	private final PlaceProvider placeProvider;
+
+	public DiscoveryService(PlaceProvider placeProvider) {
+		this.placeProvider = placeProvider;
+	}
+
+	public DiscoveryResponse discover(DiscoveryRequest request) {
+		if (request == null || request.origin() == null) {
+			throw invalid("origin is required.");
+		}
+
+		double lat = request.origin().lat();
+		double lng = request.origin().lng();
+		requireCoordinates(lat, lng);
+
+		return search(lat, lng,
+			validateRadius(request.radiusMeters()),
+			validateBudget(request.budget()),
+			normalizeFoodTypes(request.foodTypes()),
+			Boolean.TRUE.equals(request.openNow()));
+	}
+
+	/** Frontend-friendly GET alias used by the results grid. */
+	public DiscoveryResponse nearby(double lat, double lng, Integer radiusMeters, Integer budget,
+			String category, boolean openNow) {
+
+		requireCoordinates(lat, lng);
+		return search(lat, lng,
+			validateRadius(radiusMeters),
+			validateBudget(budget),
+			categoryTypes(category),
+			openNow);
+	}
+
+	public PlaceDetailsResponse details(String placeId) {
+		PlaceDetail detail = this.placeProvider.placeDetails(placeId);
+
+		return new PlaceDetailsResponse(
+			detail.placeId(),
+			detail.name(),
+			detail.category(),
+			detail.address(),
+			detail.rating(),
+			detail.reviewCount(),
+			detail.priceLevel(),
+			null,
+			detail.openNow(),
+			null,
+			detail.latitude(),
+			detail.longitude(),
+			null,
+			null,
+			detail.phoneNumber(),
+			detail.website(),
+			detail.mapsUrl(),
+			detail.openingHours());
+	}
+
+	private DiscoveryResponse search(double lat, double lng, int radiusMeters, Integer budget,
+			List<String> foodTypes, boolean openNow) {
+
+		List<PlaceCandidate> candidates = this.placeProvider.searchNearby(
+			lat, lng, radiusMeters, Set.copyOf(foodTypes));
+
+		List<PlaceSummary> results = candidates == null
+			? List.of()
+			: candidates.stream()
+				.filter(Objects::nonNull)
+				.filter(candidate -> matchesBudget(candidate, budget))
+				.filter(candidate -> matchesOpenNow(candidate, openNow))
+				.map(candidate -> toSummary(candidate, lat, lng))
+				.sorted(Comparator.comparing(PlaceSummary::distanceMeters,
+					Comparator.nullsLast(Comparator.naturalOrder())))
+				.toList();
+
+		return DiscoveryResponse.of(results);
+	}
+
+	private static boolean matchesBudget(PlaceCandidate candidate, Integer budget) {
+		return budget == null || Objects.equals(candidate.priceLevel(), budget);
+	}
+
+	private static boolean matchesOpenNow(PlaceCandidate candidate, boolean openNow) {
+		return !openNow || Boolean.TRUE.equals(candidate.openNow());
+	}
+
+	private static PlaceSummary toSummary(PlaceCandidate candidate, double originLat, double originLng) {
+		return new PlaceSummary(
+			candidate.placeId(),
+			candidate.name(),
+			candidate.category(),
+			candidate.address(),
+			candidate.rating(),
+			candidate.reviewCount(),
+			candidate.priceLevel(),
+			distanceMeters(originLat, originLng, candidate.latitude(), candidate.longitude()),
+			candidate.openNow(),
+			// No backend photo proxy yet, so a photo URL would need the key in the
+			// browser. Stay honest and omit it.
+			null,
+			candidate.latitude(),
+			candidate.longitude(),
+			null,
+			null);
+	}
+
+	/** Great-circle distance in metres; null when the provider gave no point. */
+	static Integer distanceMeters(double originLat, double originLng, Double lat, Double lng) {
+		if (lat == null || lng == null) {
+			return null;
+		}
+
+		double earthRadiusMeters = 6_371_000.0;
+		double dLat = Math.toRadians(lat - originLat);
+		double dLng = Math.toRadians(lng - originLng);
+		double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+			+ Math.cos(Math.toRadians(originLat)) * Math.cos(Math.toRadians(lat))
+				* Math.sin(dLng / 2) * Math.sin(dLng / 2);
+		double c = 2 * Math.asin(Math.min(1.0, Math.sqrt(a)));
+		return (int) Math.round(earthRadiusMeters * c);
+	}
+
+	private static List<String> normalizeFoodTypes(List<String> requested) {
+		if (requested == null || requested.isEmpty()) {
+			return PlaceTypes.DEFAULT_SEARCH_TYPES;
+		}
+
+		Set<String> types = new LinkedHashSet<>();
+		for (String value : requested) {
+			if (value == null) {
+				throw invalid("foodTypes must not contain blank values.");
+			}
+			String normalized = value.trim().toLowerCase(Locale.ROOT);
+			if (!PlaceTypes.FOOD_TYPES.contains(normalized)) {
+				throw invalid("foodTypes contains an unsupported place type.");
+			}
+			types.add(normalized);
+		}
+		return List.copyOf(types);
+	}
+
+	private static List<String> categoryTypes(String category) {
+		if (category == null || category.isBlank()) {
+			return PlaceTypes.DEFAULT_SEARCH_TYPES;
+		}
+		String normalized = category.trim().toLowerCase(Locale.ROOT);
+		if (!PlaceTypes.FOOD_TYPES.contains(normalized)) {
+			throw invalid("category is not a supported place type.");
+		}
+		return List.of(normalized);
+	}
+
+	private static int validateRadius(Integer radiusMeters) {
+		if (radiusMeters == null) {
+			return DEFAULT_RADIUS_METERS;
+		}
+		if (radiusMeters < 1 || radiusMeters > 50_000) {
+			throw invalid("radiusMeters must be between 1 and 50000.");
+		}
+		return radiusMeters;
+	}
+
+	private static Integer validateBudget(Integer budget) {
+		if (budget != null && (budget < 1 || budget > 4)) {
+			throw invalid("budget must be between 1 and 4.");
+		}
+		return budget;
+	}
+
+	private static void requireCoordinates(double lat, double lng) {
+		if (!Double.isFinite(lat) || lat < -90 || lat > 90) {
+			throw invalid("lat must be between -90 and 90.");
+		}
+		if (!Double.isFinite(lng) || lng < -180 || lng > 180) {
+			throw invalid("lng must be between -180 and 180.");
+		}
+	}
+
+	private static ApiException invalid(String message) {
+		return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", message);
+	}
+
+}

@@ -7,7 +7,7 @@ import TransportComparison from '../components/TransportComparison'
 import { useAuth } from '../hooks/useAuth'
 import { usePlaceDetails } from '../hooks/usePlaceDetails'
 import { useRouteComparison } from '../hooks/useRouteComparison'
-import { apiErrorStatus, friendlyApiError } from '../lib/apiError'
+import { apiErrorCode, apiErrorStatus, friendlyApiError } from '../lib/apiError'
 import {
   formatOpeningState,
   formatPriceLevel,
@@ -149,6 +149,7 @@ export default function RestaurantDetailsPage() {
 
   if (state.status === 'error') {
     const status = apiErrorStatus(state.error)
+    const code = apiErrorCode(state.error)
 
     return (
       <section className="ml-page">
@@ -161,9 +162,9 @@ export default function RestaurantDetailsPage() {
             <i className="bi bi-arrow-left" aria-hidden="true"></i> Back
           </button>
 
-          {status === 403 ? (
+          {code === 'PROVIDER_NOT_CONFIGURED' ? (
             <SetupNotice
-              title="Restaurant details are not connected yet"
+              title="Live restaurant data is not connected yet"
               icon="bi-plug"
               actions={
                 <>
@@ -182,9 +183,10 @@ export default function RestaurantDetailsPage() {
               }
             >
               <p>
-                This page is ready to call <code>GET /api/places/{'{placeId}'}</code>, but
-                that endpoint is scheduled for Phase 7. It is currently denied by the
-                backend, so there is nothing real to display.
+                This page calls <code>GET /api/v1/places/{'{placeId}'}</code>, but the
+                backend has no Google Places key configured. Add{' '}
+                <code>GOOGLE_MAPS_API_KEY</code> to the backend environment and restart
+                the API.
               </p>
               <p className="small text-muted mb-0">
                 No restaurant details are invented when the source is unavailable.

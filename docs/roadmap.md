@@ -131,22 +131,27 @@ rejected, and a saved place survives reload (verified against Supabase).
 
 ---
 
-## Phase 7 — Google Places API integration ⬅️ next
+## Phase 7 - Google Places API integration (implemented; live key pending)
 
-- [ ] Server-side Places API (New) Nearby Search client with field masks
-- [ ] `POST /api/v1/discovery` and `GET /api/v1/places/{placeId}`
-- [ ] Curated DTOs (never leak raw Google payloads)
-- [ ] Required fields: place ID, display name, address, coordinates, primary type,
+- [x] Server-side Places API (New) Nearby Search client with field masks
+- [x] `POST /api/v1/discovery`, `GET /api/v1/places/nearby` and `GET /api/v1/places/{placeId}`
+- [x] Curated DTOs (never leak raw Google payloads)
+- [x] Required fields: place ID, display name, address, coordinates, primary type,
       rating, opening hours when needed/available
-- [ ] Loading / empty / error states (already designed in the frontend)
-- [ ] Connect the existing results grid and details page to live data
+- [x] Loading / empty / error states (already designed in the frontend)
+- [x] Connect the existing results grid and details page to live data
+
+**Verification:** 42 backend tests pass (2 database tests skipped by default), the
+frontend builds and lints, and an end-to-end smoke test against a local mock provider
+passes. The live Google call is **not yet verified** because `GOOGLE_MAPS_API_KEY` is
+empty; add it and rerun the manual checks in `docs/api-documentation.md`.
 
 **Exit criteria:** real restaurants render on a phone-sized viewport, and missing data
-stays visibly missing.
+stays visibly missing. *Pending a real Google API key.*
 
 ---
 
-## Phase 8 — Google Routes API integration
+## Phase 8 - Google Routes API integration (next)
 
 - [ ] Compute Routes client for `WALK`, `DRIVE`, `TRANSIT`
 - [ ] `POST /api/v1/routes/compare` using the user's origin and the real destination
@@ -181,7 +186,7 @@ source.
 
 - [x] `GET /api/v1/health`
 - [x] Baseline CORS + default-deny security
-- [ ] `POST /api/v1/discovery`
+- [x] `POST /api/v1/discovery`
 - [ ] `POST /api/v1/routes/compare`
 - [ ] `GET /api/v1/places/{placeId}`
 - [ ] `GET/POST /api/v1/saved-places`

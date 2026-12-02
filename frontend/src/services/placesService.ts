@@ -13,7 +13,7 @@ export interface NearbySearchParams {
   transport?: TransportMode
 }
 
-/** Planned `GET /api/places/nearby` — public in Phase 7. */
+/** Public `GET /api/v1/places/nearby` (guest discovery). */
 export async function searchNearby(
   params: NearbySearchParams,
   signal?: AbortSignal,
@@ -28,13 +28,13 @@ export async function searchNearby(
     transport: params.transport,
   })
 
-  return apiRequest<NearbySearchResponse>(`/api/places/nearby${query}`, { signal })
+  return apiRequest<NearbySearchResponse>(`/api/v1/places/nearby${query}`, { signal })
 }
 
-/** Planned `GET /api/places/{placeId}` — public in Phase 7. */
+/** Public `GET /api/v1/places/{placeId}` (curated details). */
 export async function fetchPlaceDetails(
   placeId: string,
   signal?: AbortSignal,
 ): Promise<PlaceDetails> {
-  return apiRequest<PlaceDetails>(`/api/places/${encodeURIComponent(placeId)}`, { signal })
+  return apiRequest<PlaceDetails>(`/api/v1/places/${encodeURIComponent(placeId)}`, { signal })
 }

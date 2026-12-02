@@ -4,6 +4,11 @@ export function apiErrorStatus(error: unknown): number | null {
   return error instanceof ApiError ? error.status : null
 }
 
+/** Stable machine-readable code from the API error envelope, when present. */
+export function apiErrorCode(error: unknown): string | null {
+  return error instanceof ApiError ? (error.code ?? null) : null
+}
+
 /** One friendly sentence per class of failure, for state panels and alerts. */
 export function friendlyApiError(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
@@ -18,6 +23,12 @@ export function friendlyApiError(error: unknown, fallback: string): string {
     }
     if (error.status === 404) {
       return 'The requested item could not be found.'
+    }
+    if (error.status === 502) {
+      return 'The restaurant data provider is unavailable right now. Please try again shortly.'
+    }
+    if (error.status === 503) {
+      return 'Live restaurant data is not configured on this server yet.'
     }
     return error.message
   }

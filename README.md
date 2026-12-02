@@ -2,7 +2,7 @@
 
 > **Find food. Compare journeys. Choose your makan.**
 
-**IlmuCode Hackathon project** · Status: **Phase 6 complete · Phase 7 next**
+**IlmuCode Hackathon project** - Status: **Phase 7 implemented; live Google key pending**
 
 ---
 
@@ -265,6 +265,10 @@ Only **placeholder** templates are committed. Real values live in `frontend/.env
 `CORS_ALLOWED_ORIGINS`. `backend/.env` is loaded automatically when the app runs from
 the `backend` directory.
 
+Leaving `GOOGLE_MAPS_API_KEY` blank is supported: the app still boots and guest
+discovery returns **503 `PROVIDER_NOT_CONFIGURED`** instead of fake results. Add a
+Places API (New) enabled key to fetch live restaurants.
+
 **Never commit:** real API keys, database passwords, service-role keys, JWT secrets,
 access tokens, or `.env` files.
 
@@ -284,8 +288,7 @@ access tokens, or `.env` files.
 
 ## Roadmap
 
-See [`docs/roadmap.md`](docs/roadmap.md). Current position: **Phase 7 — Google
-Places API integration** (Phase 6 database, auth and user endpoints are complete).
+See [`docs/roadmap.md`](docs/roadmap.md). Current position: **Phase 7 discovery implemented; add a Google Places key to verify live data** (Phase 6 database, auth and user endpoints are complete).
 
 ---
 

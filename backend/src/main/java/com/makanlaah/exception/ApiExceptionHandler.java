@@ -12,8 +12,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -40,6 +42,20 @@ public class ApiExceptionHandler {
 			.map(error -> error.getField() + " " + error.getDefaultMessage())
 			.orElse("The request body is invalid.");
 		return build(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", message, request);
+	}
+
+	@ExceptionHandler(MissingServletRequestParameterException.class)
+	public ResponseEntity<ApiError> handleMissingParameter(MissingServletRequestParameterException exception,
+			HttpServletRequest request) {
+		return build(HttpStatus.BAD_REQUEST, "INVALID_REQUEST",
+			"Missing required query parameter: " + exception.getParameterName() + ".", request);
+	}
+
+	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+	public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException exception,
+			HttpServletRequest request) {
+		return build(HttpStatus.BAD_REQUEST, "INVALID_REQUEST",
+			"Query parameter " + exception.getName() + " has an invalid value.", request);
 	}
 
 	@ExceptionHandler(ConstraintViolationException.class)

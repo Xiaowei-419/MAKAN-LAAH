@@ -1,9 +1,6 @@
 # MAKAN LAAH! — System Architecture
 
-- **Status:** agreed design; Phase 5 frontend complete and the Phase 6 database
-  foundation prepared (Flyway schema + restricted-role script). Only
-  `GET /api/v1/health` (plus legacy `/api/health`) is live today — discovery,
-  routes, recommendations and auth are planned (see [`roadmap.md`](roadmap.md)).
+- **Status:** Phases 1-7 are implemented. Health, signed-in user data, guest discovery and place details are live; routes, recommendations and the final frontend/API reconciliation remain planned (see [`roadmap.md`](roadmap.md)). Live Google data still needs an API key on the backend.
 - **Decision record:** [`decisions/0001-tech-stack.md`](decisions/0001-tech-stack.md)
 
 ---

@@ -5,8 +5,9 @@
 **Format:** JSON, UTF-8
 **Timestamps:** ISO-8601 UTC (e.g. `2026-12-01T07:57:14.533Z`)
 
-> **Implementation status:** `GET /api/v1/health` plus the Phase 6 signed-in
-> endpoints (profile, saved places, preferences, search history) exist today.
+> **Implementation status:** `GET /api/v1/health`, the Phase 6 signed-in
+> endpoints (profile, saved places, preferences, search history), and the Phase 7
+> guest discovery/place-details endpoints exist today.
 > Endpoints marked **Planned** are contracts we are building towards; their shapes
 > may change until the phase that implements them is complete. Nothing below is a
 > promise that an endpoint works yet.
@@ -56,11 +57,12 @@ Every error, including 401/403 from the security filters, returns:
 
 Current codes: `UNAUTHORIZED`, `INVALID_TOKEN`, `FORBIDDEN`, `INVALID_REQUEST`,
 `MALFORMED_JSON`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`,
-`DUPLICATE_SAVED_PLACE`, `DATA_CONFLICT`, `INTERNAL_ERROR`.
+`DUPLICATE_SAVED_PLACE`, `DATA_CONFLICT`, `PROVIDER_NOT_CONFIGURED`,
+`PLACE_PROVIDER_ERROR`, `INTERNAL_ERROR`.
 
 ---
 
-## 3. Implemented endpoint
+## 3. Implemented endpoints
 
 ### `GET /api/v1/health`
 
@@ -165,24 +167,31 @@ lists are validated for length. Unknown keys in `selectedFilters` are stored as 
 
 ---
 
-## 4. Planned endpoints
+### 3.6 Guest discovery (public)
 
-### 4.1 Discovery — Phase 7
+| Method | Path | Purpose |
+| ------ | ---- | ------- |
+| `POST` | `/api/v1/discovery` | Discovery with a JSON request body |
+| `GET` | `/api/v1/places/nearby` | Query-string alias used by the results grid |
 
-`POST /api/v1/discovery`
+`POST /api/v1/discovery` body:
 
 ```json
 {
   "origin": { "lat": 3.139, "lng": 101.6869 },
   "radiusMeters": 1500,
   "budget": 2,
-  "foodTypes": ["mamak", "chinese"],
+  "foodTypes": ["malaysian_restaurant", "chinese_restaurant"],
   "openNow": true,
   "transportModes": ["WALK", "DRIVE", "TRANSIT"]
 }
 ```
 
-Proposed response:
+The `GET` alias takes the same values as query parameters: `lat` (required),
+`lng` (required), `radiusMeters` (default 1500), `budget` (1-4), `category` (one
+place type), and `openNow` (default false).
+
+Response (`200 OK`):
 
 ```json
 {
@@ -190,30 +199,78 @@ Proposed response:
     {
       "placeId": "ChIJ...",
       "name": "Example Nasi Kandar",
+      "category": "malaysian_restaurant",
       "address": "Jalan Example, Kuala Lumpur",
-      "location": { "lat": 3.14, "lng": 101.69 },
-      "primaryType": "restaurant",
       "rating": 4.5,
+      "reviewCount": 120,
+      "priceLevel": 1,
+      "distanceMeters": 640,
       "openNow": true,
-      "foodMatchScore": 82.5,
-      "accessibility": { "WALK": 64.0, "DRIVE": 88.0, "TRANSIT": null },
-      "finalScores": { "WALK": 78.0, "DRIVE": 84.5, "TRANSIT": null },
-      "reasons": ["Cuisine match", "8 min walk"]
+      "photoUrl": null,
+      "lat": 3.14,
+      "lng": 101.69,
+      "score": null,
+      "reasons": null
     }
   ],
   "count": 1
 }
 ```
 
-Rules: no invented prices, ratings or routes; missing values are `null`; a mode with no
-route is `null` / `available: false`.
+Rules:
 
-### 4.2 Place details — Phase 7
+- `foodTypes` / `category` must be Google Places (New) Table A food types
+  (`restaurant`, `cafe`, `malaysian_restaurant`, ...). An unsupported value returns
+  **400** instead of being silently dropped.
+- With no food type, the server searches a small set of food types, not every place.
+- `budget` keeps only places whose reported `priceLevel` matches. A place with no
+  price level is excluded while the filter is active; it is never assumed to be cheap.
+- `openNow` keeps only places Google reports as open; unknown opening state is excluded.
+- `distanceMeters` is the straight-line (haversine) distance from the origin, not a
+  travel route. Route distances arrive in Phase 8.
+- `score`, `reasons` and `photoUrl` are `null` in Phase 7. Scores arrive in Phase 9;
+  photos need a backend proxy so the Google key never reaches the browser.
+- When no API key is configured the endpoint returns **503**
+  `PROVIDER_NOT_CONFIGURED`. Provider failures return **502** `PLACE_PROVIDER_ERROR`.
 
-`GET /api/v1/places/{placeId}` — curated details only (name, address, hours, rating,
-coordinates). Raw Google payloads are never returned.
+### 3.7 Place details (public)
 
-### 4.3 Route comparison — Phase 8
+`GET /api/v1/places/{placeId}`
+
+```json
+{
+  "placeId": "ChIJ...",
+  "name": "Example Nasi Kandar",
+  "category": "malaysian_restaurant",
+  "address": "Jalan Example, Kuala Lumpur",
+  "rating": 4.5,
+  "reviewCount": 120,
+  "priceLevel": 1,
+  "distanceMeters": null,
+  "openNow": true,
+  "photoUrl": null,
+  "lat": 3.14,
+  "lng": 101.69,
+  "score": null,
+  "reasons": null,
+  "phoneNumber": "03-1234 5678",
+  "website": "https://example.test",
+  "mapsUrl": "https://maps.google.com/?cid=123",
+  "openingHours": ["Monday: 10:00 AM - 10:00 PM"]
+}
+```
+
+Only curated fields are returned; raw Google JSON is never exposed. Unknown place ids
+return **404** `NOT_FOUND`. Missing or malformed ids return **400** `INVALID_REQUEST`.
+
+---
+
+## 4. Planned endpoints
+
+Discovery and place details are implemented (sections 3.6 and 3.7). The remaining
+contracts below are still planned.
+
+### 4.1 Route comparison - Phase 8
 
 `POST /api/v1/routes/compare`
 
@@ -241,12 +298,12 @@ Proposed response:
 
 A missing mode is `available: false`, not a 500 and not a fabricated duration.
 
-### 4.4 Saved places and history — implemented
+### 4.2 Saved places and history — implemented
 
 See sections 3.3 and 3.5. Remaining Phase 10 work: connect the React screens and add
 display snapshots (name/address/rating) to the saved response.
 
-### 4.5 Status codes
+### 4.3 Status codes
 
 | Code | Meaning |
 | ---- | ------- |
@@ -259,8 +316,9 @@ display snapshots (name/address/rating) to the saved response.
 | 404 | Unknown resource |
 | 409 | Duplicate saved place |
 | 429 | Rate limited (planned) |
-| 502 | Google provider failure |
 | 500 | Unexpected server error (no details leaked) |
+| 502 | Google provider failure |
+| 503 | Provider key not configured |
 
 ---
 
@@ -280,6 +338,12 @@ display snapshots (name/address/rating) to the saved response.
 curl -i http://localhost:8080/api/v1/health
 curl -i http://localhost:8080/api/health
 
+# Guest discovery (real results need GOOGLE_MAPS_API_KEY; otherwise 503)
+curl -i "http://localhost:8080/api/v1/places/nearby?lat=3.139&lng=101.6869&radiusMeters=1500"
+curl -i -X POST http://localhost:8080/api/v1/discovery \
+  -H "Content-Type: application/json" \
+  -d '{"origin":{"lat":3.139,"lng":101.6869},"radiusMeters":1500}'
+curl -i http://localhost:8080/api/v1/places/ChIJ...
 # CORS preflight
 curl -i -X OPTIONS http://localhost:8080/api/v1/health \
   -H "Origin: http://localhost:5173" \

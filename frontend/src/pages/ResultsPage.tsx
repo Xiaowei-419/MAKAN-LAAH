@@ -5,7 +5,7 @@ import RestaurantCardSkeleton from '../components/RestaurantCardSkeleton'
 import SetupNotice from '../components/SetupNotice'
 import StatePanel from '../components/StatePanel'
 import { useNearbySearch } from '../hooks/useNearbySearch'
-import { apiErrorStatus, friendlyApiError } from '../lib/apiError'
+import { apiErrorCode, apiErrorStatus, friendlyApiError } from '../lib/apiError'
 import { numberParam } from '../lib/query'
 import {
   RADIUS_OPTIONS,
@@ -30,11 +30,12 @@ interface ErrorStateProps {
 
 function ErrorState({ error, editHref, onRetry }: ErrorStateProps) {
   const status = apiErrorStatus(error)
+  const code = apiErrorCode(error)
 
-  if (status === 403) {
+  if (code === 'PROVIDER_NOT_CONFIGURED') {
     return (
       <SetupNotice
-        title="Discovery is not connected yet"
+        title="Live restaurant data is not connected yet"
         icon="bi-plug"
         actions={
           <>
@@ -53,13 +54,13 @@ function ErrorState({ error, editHref, onRetry }: ErrorStateProps) {
         }
       >
         <p>
-          This page is ready to call <code>GET /api/places/nearby</code>, but that endpoint
-          is scheduled for Phase 7. The backend currently denies unknown routes by default,
-          so there is nothing real to show yet.
+          This page calls <code>GET /api/v1/places/nearby</code>, but the backend has
+          no Google Places key configured. Add <code>GOOGLE_MAPS_API_KEY</code> to the
+          backend environment and restart the API.
         </p>
         <p className="small text-muted mb-0">
-          We have not filled this page with fake restaurants. When the API is live, nearby
-          places will appear here.
+          We have not filled this page with fake restaurants. Real nearby places will
+          appear as soon as the server is configured.
         </p>
       </SetupNotice>
     )
@@ -170,7 +171,8 @@ export default function ResultsPage() {
             <p className="ml-eyebrow mb-1">Results</p>
             <h1 className="h1 fw-bold mb-2">Makan near {label}</h1>
             <p className="text-muted mb-0">
-              Real nearby places, ranked with budget and journey convenience in mind.
+              Real nearby places from Google, shown nearest first. Filters only use data the
+              source actually reports.
             </p>
           </div>
 

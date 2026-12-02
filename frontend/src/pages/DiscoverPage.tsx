@@ -113,7 +113,7 @@ export default function DiscoverPage() {
             <h1 className="h1 fw-bold mb-2">Tell us what you’re craving.</h1>
             <p className="text-muted mb-0">
               Set a starting point and the details that matter. We will search real nearby
-              places and score them for your budget and journey.
+              places and never invent a result when the source is unavailable.
             </p>
           </div>
         </div>
