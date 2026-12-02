@@ -1,8 +1,11 @@
 package com.makanlaah.security;
 
-import java.util.List;
+import java.util.Collection;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimNames;
 import org.springframework.security.oauth2.jwt.JwtClaimValidator;
@@ -35,18 +38,46 @@ public final class SupabaseJwtDecoders {
 
 		NimbusJwtDecoder decoder = NimbusJwtDecoder
 			.withJwkSetUri(issuer + "/.well-known/jwks.json")
+			// Supabase projects sign with RS256 (legacy) or ES256 (current).
+			// The default builder only allows RS256, which rejects ES256 tokens.
+			.jwsAlgorithms(algorithms -> {
+				algorithms.add(SignatureAlgorithm.RS256);
+				algorithms.add(SignatureAlgorithm.ES256);
+			})
 			.build();
+
+		OAuth2TokenValidator<Jwt> audienceValidator = jwt -> {
+			Object audienceClaim = jwt.getClaims().get(JwtClaimNames.AUD);
+			if (matchesAudience(audienceClaim, audience)) {
+				return OAuth2TokenValidatorResult.success();
+			}
+			return OAuth2TokenValidatorResult.failure(new OAuth2Error(
+				"invalid_token", "The token audience is not valid.", null));
+		};
 
 		OAuth2TokenValidator<Jwt> validator = new DelegatingOAuth2TokenValidator<>(
 			JwtValidators.createDefaultWithIssuer(issuer),
-			new JwtClaimValidator<List<String>>(JwtClaimNames.AUD,
-				audienceClaim -> audienceClaim != null && audienceClaim.contains(audience)),
+			audienceValidator,
 			// Only normal signed-in users: rejects service_role/anon tokens.
 			new JwtClaimValidator<String>("role", "authenticated"::equals)
 		);
 
 		decoder.setJwtValidator(validator);
 		return decoder;
+	}
+
+	/**
+	 * Supabase access tokens may encode {@code aud} either as a string or as a
+	 * list. Accept both; anything else fails closed.
+	 */
+	static boolean matchesAudience(Object claim, String audience) {
+		if (claim instanceof String value) {
+			return value.equals(audience);
+		}
+		if (claim instanceof Collection<?> values) {
+			return values.contains(audience);
+		}
+		return false;
 	}
 
 }

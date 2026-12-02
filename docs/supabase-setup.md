@@ -213,6 +213,12 @@ This proves JPA mappings against the real schema, transaction-local `app.user_id
 scoping, RLS isolation between two users, duplicate rejection, and jsonb/text[]
 handling. A normal `.\mvnw.cmd test` skips it automatically, so CI needs no database.
 
+> Supabase projects currently sign access tokens with **ES256** (older projects use
+> RS256). The backend fetches the project JWKS and accepts both algorithms, and it
+> accepts the `aud` claim as either a string or a list. A signed-in smoke test
+> against the real project must cover `GET/PUT /profile`, preferences, saved places,
+> history, delete, and `401` without a token.
+
 ## 8. Google Cloud (needed in Phase 7–8 — can do now)
 
 1. Create/select a Google Cloud project.
