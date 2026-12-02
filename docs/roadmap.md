@@ -188,14 +188,17 @@ source.
 - [x] `GET /api/v1/health`
 - [x] Baseline CORS + default-deny security
 - [x] `POST /api/v1/discovery`
-- [ ] `POST /api/v1/routes/compare`
-- [ ] `GET /api/v1/places/{placeId}`
-- [ ] `GET/POST /api/v1/saved-places`
-- [ ] `DELETE /api/v1/saved-places/{id}`
-- [ ] `GET /api/v1/history`
-- [ ] Request/response DTOs, validation, error envelope, logging, timeouts,
+- [x] `GET /api/v1/places/nearby`
+- [x] `POST /api/v1/routes/compare`
+- [x] `GET /api/v1/places/{placeId}`
+- [x] `POST /api/v1/recommendations` (public; food match + per-mode scores)
+- [x] `GET/POST /api/v1/saved-places`
+- [x] `DELETE /api/v1/saved-places/{placeId}`
+- [x] `GET/POST /api/v1/history`
+- [x] `GET/PUT /api/v1/profile` and `GET/PUT /api/v1/preferences`
+- [x] Request/response DTOs, validation, error envelope, logging, timeouts,
       correct status codes
-- [ ] Never expose raw provider responses
+- [x] Never expose raw provider responses
 
 **Exit criteria:** every documented endpoint behaves as specified, including error
 paths.
@@ -222,11 +225,15 @@ source code.
 - [x] Existing backend tests: context load + health controller
 - [x] Frontend smoke suite previously run manually (navigation, validation,
       responsive layout, geolocation, API states)
-- [ ] Frontend Vitest + React Testing Library tests
-- [ ] Backend discovery/routes/recommendation/validation/auth tests (JUnit 5,
+- [x] Frontend Vitest + React Testing Library tests (7 files, 26 tests; format,
+      cards, transport comparison, recommendation hook/service, results and
+      details pages)
+- [x] Backend discovery/routes/recommendation/validation/auth tests (JUnit 5,
       Mockito, Spring Boot Test)
 - [ ] Database tests: creation, insertion, duplicates, isolation, access control
-- [ ] Run every test suite in CI or locally before the next phase
+      — currently skipped without a live Supabase test database
+- [x] Run every test suite locally before the next phase (`mvnw test`,
+      `npm run test`, `npm run build`, `npm run lint`); CI is not configured yet
 
 **Exit criteria:** tests actually executed and passing; no unverified “it works”.
 

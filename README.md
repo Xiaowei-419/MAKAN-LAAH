@@ -224,6 +224,20 @@ GET/POST  /api/v1/history
 Without a token they return `401` with a JSON error body. See
 [`docs/api-documentation.md`](docs/api-documentation.md).
 
+### Tests
+
+```bash
+# Backend: unit + controller tests (database tests skip without a live DB)
+cd backend
+./mvnw test
+
+# Frontend: Vitest + React Testing Library, then type-check/build and lint
+cd frontend
+npm run test
+npm run build
+npm run lint
+```
+
 ### Database & auth (Supabase / Flyway)
 
 - Schema: `backend/src/main/resources/db/migration/V1__init.sql`
