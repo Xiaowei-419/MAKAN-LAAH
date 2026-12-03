@@ -1,0 +1,33 @@
+# Render blueprint for the MAKAN LAAH! Spring Boot API.
+#
+# Import this repository in Render (New > Blueprint) and fill in the secret
+# values it prompts for. See docs/deployment.md for the full runbook.
+services:
+  - type: web
+    name: makan-laah-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: backend
+    dockerfilePath: backend/Dockerfile
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      # User data endpoints require the Supabase-backed profile.
+      - key: SPRING_PROFILES_ACTIVE
+        value: supabase
+      # Comma-separated browser origins, e.g. https://makan-laah.vercel.app
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      # Server-side only. Never expose this value to the frontend.
+      - key: GOOGLE_MAPS_API_KEY
+        sync: false
+      - key: SUPABASE_JWT_ISSUER_URI
+        sync: false
+      # Restricted runtime role (makanlaah_app), not the database owner.
+      - key: SUPABASE_DB_URL
+        sync: false
+      - key: SUPABASE_DB_USERNAME
+        sync: false
+      - key: SUPABASE_DB_PASSWORD
+        sync: false

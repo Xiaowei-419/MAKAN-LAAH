@@ -230,10 +230,12 @@ source code.
       details pages)
 - [x] Backend discovery/routes/recommendation/validation/auth tests (JUnit 5,
       Mockito, Spring Boot Test)
-- [ ] Database tests: creation, insertion, duplicates, isolation, access control
-      — currently skipped without a live Supabase test database
+- [x] Database tests: creation, insertion, duplicates, isolation, access control
+      — verified live on 2026-12-03 with `MAKANLAAH_DB_TESTS=true` (2/2 passed
+      against hosted Supabase; creates and removes two temporary auth users)
 - [x] Run every test suite locally before the next phase (`mvnw test`,
-      `npm run test`, `npm run build`, `npm run lint`); CI is not configured yet
+      `npm run test`, `npm run build`, `npm run lint`) and in GitHub Actions
+      (`.github/workflows/ci.yml`)
 
 **Exit criteria:** tests actually executed and passing; no unverified “it works”.
 
@@ -241,10 +243,14 @@ source code.
 
 ## Phase 13 — Deployment
 
+- [x] Deployment configs committed: `frontend/vercel.json`,
+      `backend/Dockerfile`, `render.yaml`, CI workflow and
+      [`deployment.md`](deployment.md)
 - [ ] Frontend on Vercel (API URL, Supabase URL + anon key)
 - [ ] Backend on Render or another Java host (`GOOGLE_MAPS_API_KEY`,
       `SUPABASE_DB_*`, `SUPABASE_JWT_ISSUER_URI`, production CORS origin)
-- [ ] Supabase hosted PostgreSQL; migrations applied
+- [x] Supabase hosted PostgreSQL; migrations applied and the restricted
+      `makanlaah_app` role verified by the live integration tests
 - [ ] Verify production database isolation and HTTPS on every hop
 - [ ] Update README with live URLs
 

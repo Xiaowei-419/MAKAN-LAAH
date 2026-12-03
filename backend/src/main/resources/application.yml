@@ -17,7 +17,8 @@ spring:
       - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
 
 server:
-  port: ${SERVER_PORT:8080}
+  # SERVER_PORT wins locally; Render supplies PORT for the Docker service.
+  port: ${SERVER_PORT:${PORT:8080}}
 
 app:
   cors:

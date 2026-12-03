@@ -1,0 +1,12 @@
+target/
+.env
+.env.*
+!.env.example
+
+# Never bake local IDE, VCS or OS files into the image.
+.git/
+.gitignore
+.idea/
+.vscode/
+*.iml
+*.log

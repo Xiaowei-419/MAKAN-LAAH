@@ -2,7 +2,7 @@
 
 > **Find food. Compare journeys. Choose your makan.**
 
-**IlmuCode Hackathon project** - Status: **Phase 7 implemented; live Google key pending**
+**IlmuCode Hackathon project** - Status: **Phase 9 complete; deployment configs ready**
 
 ---
 
@@ -148,10 +148,12 @@ Google Places API (New) / Google Routes API  ◄── server-side calls only
 │   │   └── db/migration/V1__init.sql         # tables, indexes, RLS policies
 │   ├── src/test/
 │   ├── mvnw / mvnw.cmd       # Maven wrapper (no global Maven needed)
+│   ├── Dockerfile           # Render runtime image
 │   └── .env.example
 ├── docs/
 │   ├── architecture.md       # System design + trust boundaries
 │   ├── api-documentation.md  # Endpoints + planned contracts
+│   ├── deployment.md         # Vercel + Render + Supabase runbook
 │   ├── setup-guide.md        # Local setup + troubleshooting
 │   ├── project-brief.md      # Problem, users, scope, non-goals, risks
 │   ├── roadmap.md            # Staged build plan
@@ -160,6 +162,8 @@ Google Places API (New) / Google Routes API  ◄── server-side calls only
 │   │   └── app-role.sql      # Restricted runtime role + RLS policies (manual)
 │   └── decisions/
 │       └── 0001-tech-stack.md
+├── .github/workflows/ci.yml  # Backend + frontend checks on every push
+├── render.yaml               # Render blueprint for the API
 ├── .editorconfig
 ├── .gitattributes
 ├── .gitignore
@@ -231,6 +235,12 @@ Without a token they return `401` with a JSON error body. See
 cd backend
 ./mvnw test
 
+# Optional: run the two live Supabase integration tests (creates and removes
+# two temporary auth users; never run against production data)
+$env:MAKANLAAH_DB_TESTS='true'
+./mvnw test -Dtest=UserDataIntegrationTest
+Remove-Item Env:\MAKANLAAH_DB_TESTS
+
 # Frontend: Vitest + React Testing Library, then type-check/build and lint
 cd frontend
 npm run test
@@ -263,6 +273,18 @@ Full steps: [`docs/supabase-setup.md`](docs/supabase-setup.md).
 - **Maven** — not required, the `mvnw` wrapper handles it
 - **Supabase / PostgreSQL** — required for the `supabase` profile (user data and
   auth); the default build and test run still work without it
+
+### Deployment
+
+CI runs the backend and frontend suites on every push to `main`
+(`.github/workflows/ci.yml`). Deployment is prepared but not live yet:
+
+- Frontend: Vercel, with `frontend/vercel.json` for the SPA build/rewrites.
+- Backend: Render Docker service from `backend/Dockerfile` via `render.yaml`.
+- Database/auth: the existing Supabase project and restricted `makanlaah_app` role.
+
+Full steps, environment variables and production checks:
+[`docs/deployment.md`](docs/deployment.md).
 
 ---
 
@@ -302,7 +324,7 @@ access tokens, or `.env` files.
 
 ## Roadmap
 
-See [`docs/roadmap.md`](docs/roadmap.md). Current position: **Phase 7 discovery implemented; add a Google Places key to verify live data** (Phase 6 database, auth and user endpoints are complete).
+See [`docs/roadmap.md`](docs/roadmap.md). Current position: **Phase 9 complete; deployment configs ready** (Phases 6–9 include auth, database, live Google data and the explainable recommendation engine).
 
 ---
 
