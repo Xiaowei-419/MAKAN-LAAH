@@ -38,6 +38,7 @@ public class GooglePlacesClient implements PlaceProvider {
 
 	private static final Pattern ERROR_STATUS = Pattern.compile("\"status\"\\s*:\\s*\"([^\"]+)\"");
 	private static final Pattern ERROR_MESSAGE = Pattern.compile("\"message\"\\s*:\\s*\"([^\"]+)\"");
+	private static final Pattern ERROR_REASON = Pattern.compile("\"reason\"\\s*:\\s*\"([^\"]+)\"");
 
 	private static final String NEARBY_FIELD_MASK = String.join(",",
 		"places.id",
@@ -197,10 +198,12 @@ public class GooglePlacesClient implements PlaceProvider {
 			String body = exception.getResponseBodyAsString();
 			String status = firstGroup(ERROR_STATUS, body);
 			String message = firstGroup(ERROR_MESSAGE, body);
-			if (status.isEmpty() && message.isEmpty()) {
+			String reasons = allGroups(ERROR_REASON, body);
+			if (status.isEmpty() && message.isEmpty() && reasons.isEmpty()) {
 				return "";
 			}
-			String reason = (status + ": " + message).replaceAll("\\s+", " ").trim();
+			String reason = (status + ": " + message + (reasons.isEmpty() ? "" : " [" + reasons + "]"))
+				.replaceAll("\\s+", " ").trim();
 			return " (" + (reason.length() > 300 ? reason.substring(0, 300) : reason) + ")";
 		}
 		catch (Exception ignored) {
@@ -211,6 +214,15 @@ public class GooglePlacesClient implements PlaceProvider {
 	private static String firstGroup(Pattern pattern, String text) {
 		Matcher matcher = pattern.matcher(text == null ? "" : text);
 		return matcher.find() ? matcher.group(1).trim() : "";
+	}
+
+	private static String allGroups(Pattern pattern, String text) {
+		Matcher matcher = pattern.matcher(text == null ? "" : text);
+		java.util.Set<String> values = new java.util.LinkedHashSet<>();
+		while (matcher.find()) {
+			values.add(matcher.group(1).trim());
+		}
+		return String.join(",", values);
 	}
 
 	private static PlaceCandidate toCandidate(GooglePlace place) {
