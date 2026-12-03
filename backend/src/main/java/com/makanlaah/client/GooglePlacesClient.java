@@ -86,6 +86,22 @@ public class GooglePlacesClient implements PlaceProvider {
 		this.maxResults = properties.maxResults();
 		this.languageCode = properties.languageCode();
 		this.regionCode = properties.regionCode();
+		if (this.apiKey != null && !this.apiKey.isBlank()) {
+			log.info("Google Places key loaded: length={} fingerprint={}", this.apiKey.length(),
+					fingerprint(this.apiKey));
+		}
+	}
+
+	/** Non-reversible short fingerprint so deployments can be compared without logging the key. */
+	private static String fingerprint(String key) {
+		try {
+			byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+				.digest(key.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+			return java.util.HexFormat.of().formatHex(digest, 0, 4);
+		}
+		catch (Exception exception) {
+			return "unavailable";
+		}
 	}
 
 	@Override
