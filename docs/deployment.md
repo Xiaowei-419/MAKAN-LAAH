@@ -23,6 +23,10 @@ the container, and verifies `GET /api/v1/health` before the configuration is tru
 1. Supabase project already created, schema applied, and the restricted
    `makanlaah_app` role configured — follow [`supabase-setup.md`](supabase-setup.md).
 2. Google key restricted to **Places API (New)** and **Routes API**, server-side only.
+   Do **not** use an application (IP/referrer) restriction that only allows your
+   local network: Render Free has dynamic outbound IPs, and Google then returns
+   `403` (`Places provider returned HTTP 403` in the backend logs). Keep the key
+   server-side, restrict it by API, and set a quota/budget alert instead.
 3. GitHub repository connected to Vercel and Render.
 4. A real inbox you can open for the signup confirmation check.
 
@@ -161,14 +165,24 @@ If discovery works but saved places fail, the runtime database variables are
 wrong or `makanlaah_app` was not granted login/RLS policies. Re-run the checks in
 [`supabase-setup.md`](supabase-setup.md).
 
+If the Render deploy fails at startup with
+`java.net.SocketException: Network unreachable` and
+`Unable to determine Dialect without JDBC metadata`, the backend is using the
+direct Supabase host (`db.<project-ref>.supabase.co`), which is IPv6-only, while
+Render is IPv4-only. Use the **Session pooler** host instead
+(`aws-1-<region>.pooler.supabase.com:5432`) with
+`SUPABASE_DB_USERNAME=makanlaah_app.<project-ref>`. The build itself succeeds in
+this case; only the container start fails.
+
 ---
 
 ## 6. Security checklist
 
 - [ ] No real key or password in Git (`git grep -n "AIza"` returns nothing).
 - [ ] Vercel contains only `VITE_*` public values.
-- [ ] Google key restricted to the two APIs and, where possible, the Render
-      service's outbound IPs.
+- [ ] Google key restricted to the two APIs. Render Free has dynamic outbound
+      IPs, so an IP allowlist cannot be used there; rely on API restrictions,
+      quotas/budget alerts, and keep the key server-side only.
 - [ ] `CORS_ALLOWED_ORIGINS` lists only deployed frontend origins (no `*`).
 - [ ] Supabase RLS policies still fail closed without `app.user_id`.
 - [ ] Backend and frontend are both HTTPS.

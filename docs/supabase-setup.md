@@ -25,21 +25,30 @@ Everything below goes into `backend/.env` (git-ignored) or the Supabase dashboar
 
 In the dashboard: **Project Settings → Database → Connection string**.
 
-- Prefer the **Session pooler** string if your network is IPv4-only (common on campus/mobile).
-- Direct connection is fine if your network supports IPv6.
-- It looks like:
+- Prefer the **Session pooler** string if your network is IPv4-only (common on
+  campus/mobile). **Render is IPv4-only**, so a deployed backend must use the
+  pooler; the direct `db.<project-ref>.supabase.co` host is IPv6-only and fails
+  with `java.net.SocketException: Network unreachable`.
+- Direct connection is fine locally if your network supports IPv6.
+- It looks like (the pooler prefix is `aws-0` or `aws-1`, depending on the project):
 
   ```
-  postgresql://postgres.<project-ref>:<PASSWORD>@aws-0-<region>.pooler.supabase.com:5432/postgres
+  postgresql://postgres.<project-ref>:<PASSWORD>@aws-1-<region>.pooler.supabase.com:5432/postgres
   ```
 
 Convert it for Spring (add `jdbc:` and SSL):
 
 ```
-SUPABASE_MIGRATION_DB_URL=jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+SUPABASE_MIGRATION_DB_URL=jdbc:postgresql://aws-1-<region>.pooler.supabase.com:5432/postgres?sslmode=require
 SUPABASE_MIGRATION_DB_USERNAME=postgres.<project-ref>
 SUPABASE_MIGRATION_DB_PASSWORD=<YOUR-DB-PASSWORD>
 ```
+
+The runtime connection (`SUPABASE_DB_*`) uses the same pooler host with the
+restricted role as the suffix: `makanlaah_app.<project-ref>`.
+
+> Verified on this project: pooler host `aws-1-ap-southeast-1.pooler.supabase.com`
+> resolves to IPv4, while `db.<project-ref>.supabase.co` has no `A` record.
 
 > Keep the password only in `backend/.env`. Do not put it in a URL committed anywhere.
 
