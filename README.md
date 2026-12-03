@@ -335,9 +335,12 @@ See [`docs/roadmap.md`](docs/roadmap.md). Current position: **deployed** (fronte
 
 ## Team
 
-| Name | Role |
-| ---- | ---- |
-| _TBD_ | _TBD_ |
+**Ctrl U**
+
+| Name |
+| ---- |
+| Phong Xiao Wei |
+| Chua Bi Yun |
 
 ---
 

@@ -2,6 +2,8 @@
 
 > **Find food. Compare journeys. Choose your makan.**
 > IlmuCode Hackathon 2026 · Malaysia-first, mobile-first food discovery
+>
+> **Team Ctrl U** — Phong Xiao Wei · Chua Bi Yun
 
 ---
 
