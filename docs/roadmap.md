@@ -245,7 +245,8 @@ source code.
 
 - [x] Deployment configs committed: `frontend/vercel.json`,
       `backend/Dockerfile`, `render.yaml`, CI workflow and
-      [`deployment.md`](deployment.md)
+      [`deployment.md`](deployment.md); CI builds the image and smoke-tests
+      `/api/v1/health`
 - [ ] Frontend on Vercel (API URL, Supabase URL + anon key)
 - [ ] Backend on Render or another Java host (`GOOGLE_MAPS_API_KEY`,
       `SUPABASE_DB_*`, `SUPABASE_JWT_ISSUER_URI`, production CORS origin)

@@ -8,8 +8,9 @@ This runbook deploys the existing stack without changing the architecture:
 | Backend  | Render (Docker)       | `backend/Dockerfile`, `backend/.dockerignore`, `render.yaml` |
 | Database | Supabase PostgreSQL   | `backend/src/main/resources/db/migration/V1__init.sql`, `docs/sql/app-role.sql` |
 
-Nothing here has been deployed yet. The files are prepared and CI runs the same
-backend/frontend checks on every push to `main`.
+Nothing here has been deployed yet. The files are prepared, and CI runs the same
+backend/frontend checks on every push to `main`, builds `backend/Dockerfile`, starts
+the container, and verifies `GET /api/v1/health` before the configuration is trusted.
 
 > **Secrets rule:** the Google API key, database passwords and the Supabase
 > `service_role` key never go into Vercel, the frontend bundle, or Git. The

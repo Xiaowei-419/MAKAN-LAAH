@@ -279,7 +279,8 @@ Full steps: [`docs/supabase-setup.md`](docs/supabase-setup.md).
 ### Deployment
 
 CI runs the backend and frontend suites on every push to `main`
-(`.github/workflows/ci.yml`). Deployment is prepared but not live yet:
+(`.github/workflows/ci.yml`), builds the backend Docker image, and smoke-tests
+its `/api/v1/health` endpoint. Deployment is prepared but not live yet:
 
 - Frontend: Vercel, with `frontend/vercel.json` for the SPA build/rewrites.
 - Backend: Render Docker service from `backend/Dockerfile` via `render.yaml`.
