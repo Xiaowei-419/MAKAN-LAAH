@@ -8,9 +8,13 @@ This runbook deploys the existing stack without changing the architecture:
 | Backend  | Render (Docker)       | `backend/Dockerfile`, `backend/.dockerignore`, `render.yaml` |
 | Database | Supabase PostgreSQL   | `backend/src/main/resources/db/migration/V1__init.sql`, `docs/sql/app-role.sql` |
 
-Nothing here has been deployed yet. The files are prepared, and CI runs the same
-backend/frontend checks on every push to `main`, builds `backend/Dockerfile`, starts
-the container, and verifies `GET /api/v1/health` before the configuration is trusted.
+**Live deployment:**
+- Frontend — <https://makan-laah.vercel.app>
+- Backend — <https://makan-laah-api.onrender.com>
+
+CI runs the same backend/frontend checks on every push to `main`, builds
+`backend/Dockerfile`, starts the container, and verifies `GET /api/v1/health` before
+the configuration is trusted.
 
 > **Secrets rule:** the Google API key, database passwords and the Supabase
 > `service_role` key never go into Vercel, the frontend bundle, or Git. The
@@ -173,6 +177,14 @@ Render is IPv4-only. Use the **Session pooler** host instead
 (`aws-1-<region>.pooler.supabase.com:5432`) with
 `SUPABASE_DB_USERNAME=makanlaah_app.<project-ref>`. The build itself succeeds in
 this case; only the container start fails.
+
+If guest discovery returns **502** and the logs show
+`Places provider returned HTTP 403 (PERMISSION_DENIED: The caller does not have permission)`
+while the **same key works locally and from another cloud**, the key is fine — the
+host's egress network is being rejected. Render's **Singapore** region hit this;
+deploying the same service in **Frankfurt** fixed it with no key changes. Try a
+different Render region (for example `frankfurt` or `oregon`) before regenerating
+the key.
 
 ---
 

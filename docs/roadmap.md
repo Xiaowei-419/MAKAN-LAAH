@@ -247,13 +247,16 @@ source code.
       `backend/Dockerfile`, `render.yaml`, CI workflow and
       [`deployment.md`](deployment.md); CI builds the image and smoke-tests
       `/api/v1/health`
-- [ ] Frontend on Vercel (API URL, Supabase URL + anon key)
-- [ ] Backend on Render or another Java host (`GOOGLE_MAPS_API_KEY`,
-      `SUPABASE_DB_*`, `SUPABASE_JWT_ISSUER_URI`, production CORS origin)
+- [x] Frontend on Vercel (API URL, Supabase URL + anon key) —
+      <https://makan-laah.vercel.app>
+- [x] Backend on Render (`GOOGLE_MAPS_API_KEY`, `SUPABASE_DB_*`,
+      `SUPABASE_JWT_ISSUER_URI`, production CORS origin) —
+      <https://makan-laah-api.onrender.com>
 - [x] Supabase hosted PostgreSQL; migrations applied and the restricted
       `makanlaah_app` role verified by the live integration tests
-- [ ] Verify production database isolation and HTTPS on every hop
-- [ ] Update README with live URLs
+- [x] Verify production database isolation and HTTPS on every hop (health, CORS,
+      guest discovery, routes, `401` without a token)
+- [x] Update README with live URLs
 
 **Exit criteria:** the app is publicly reachable and user isolation is verified in
 production.

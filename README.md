@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/Xiaowei-419/MAKAN-LAAH/actions/workflows/ci.yml/badge.svg)](https://github.com/Xiaowei-419/MAKAN-LAAH/actions/workflows/ci.yml)
 
-**IlmuCode Hackathon project** - Status: **Phase 9 complete; deployment configs ready**
+**IlmuCode Hackathon project** - Status: **Deployed — Vercel + Render + Supabase**
 
 ---
 
@@ -280,14 +280,16 @@ Full steps: [`docs/supabase-setup.md`](docs/supabase-setup.md).
 
 CI runs the backend and frontend suites on every push to `main`
 (`.github/workflows/ci.yml`), builds the backend Docker image, and smoke-tests
-its `/api/v1/health` endpoint. Deployment is prepared but not live yet:
+its `/api/v1/health` endpoint.
 
-- Frontend: Vercel, with `frontend/vercel.json` for the SPA build/rewrites.
-- Backend: Render Docker service from `backend/Dockerfile` via `render.yaml`.
+**Live:**
+- Frontend: **https://makan-laah.vercel.app**
+- Backend: **https://makan-laah-api.onrender.com** (`GET /api/v1/health`)
 - Database/auth: the existing Supabase project and restricted `makanlaah_app` role.
 
-Full steps, environment variables and production checks:
-[`docs/deployment.md`](docs/deployment.md).
+The Render free service sleeps after 15 minutes without traffic; the first request
+after that can take about a minute. Full steps, environment variables and production
+checks: [`docs/deployment.md`](docs/deployment.md).
 
 ---
 
@@ -327,7 +329,7 @@ access tokens, or `.env` files.
 
 ## Roadmap
 
-See [`docs/roadmap.md`](docs/roadmap.md). Current position: **Phase 9 complete; deployment configs ready** (Phases 6–9 include auth, database, live Google data and the explainable recommendation engine).
+See [`docs/roadmap.md`](docs/roadmap.md). Current position: **deployed** (frontend on Vercel, backend on Render, database/auth on Supabase; Phases 6–9 include auth, database, live Google data and the explainable recommendation engine).
 
 ---
 
