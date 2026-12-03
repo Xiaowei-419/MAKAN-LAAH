@@ -2,6 +2,8 @@
 
 > **Find food. Compare journeys. Choose your makan.**
 
+[![CI](https://github.com/Xiaowei-419/MAKAN-LAAH/actions/workflows/ci.yml/badge.svg)](https://github.com/Xiaowei-419/MAKAN-LAAH/actions/workflows/ci.yml)
+
 **IlmuCode Hackathon project** - Status: **Phase 9 complete; deployment configs ready**
 
 ---

@@ -90,6 +90,22 @@ git check-ignore -v backend\.env
 # should print a .gitignore rule; if it prints nothing, STOP and tell me.
 ```
 
+## 4.1 Configure auth URLs and email confirmation
+
+Email confirmation is enabled on the project (verified 2026-12-03):
+`POST /auth/v1/signup` returns a user with `confirmation_sent_at` but **no session**,
+and password sign-in returns `400 email_not_confirmed` until the address is confirmed.
+The frontend already shows a "check your email" message in that case.
+
+In **Authentication → URL Configuration**:
+
+- **Site URL:** `http://localhost:5173` for local work (use the Vercel URL in production).
+- **Redirect URLs:** add `http://localhost:5173/**` and the production origin.
+
+The signup call does not pass `emailRedirectTo`, so Supabase uses the **Site URL**.
+Click the link in a real inbox (check spam), then sign in. Delivery itself can only be
+confirmed from that inbox; **Authentication → Logs** shows the send attempts.
+
 ## 5. Apply the schema with Flyway
 
 From `backend`:
