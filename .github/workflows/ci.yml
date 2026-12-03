@@ -64,3 +64,33 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+  backend-image:
+    name: Backend image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build Docker image
+        run: docker build --tag makan-laah-api:ci --file backend/Dockerfile backend
+
+      - name: Start container
+        run: docker run --detach --name makan-laah-api --publish 8080:8080 makan-laah-api:ci
+
+      - name: Smoke-test the health endpoint
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent http://localhost:8080/api/v1/health > /dev/null; then
+              echo "Health check passed on attempt $attempt."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Health check did not pass. Container logs:"
+          docker logs makan-laah-api
+          exit 1
+
+      - name: Stop container
+        if: always()
+        run: docker rm --force makan-laah-api || true
