@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +35,9 @@ import org.springframework.web.client.RestClientResponseException;
 public class GooglePlacesClient implements PlaceProvider {
 
 	private static final Logger log = LoggerFactory.getLogger(GooglePlacesClient.class);
+
+	private static final Pattern ERROR_STATUS = Pattern.compile("\"status\"\\s*:\\s*\"([^\"]+)\"");
+	private static final Pattern ERROR_MESSAGE = Pattern.compile("\"message\"\\s*:\\s*\"([^\"]+)\"");
 
 	private static final String NEARBY_FIELD_MASK = String.join(",",
 		"places.id",
@@ -181,10 +185,32 @@ public class GooglePlacesClient implements PlaceProvider {
 	}
 
 	private static PlaceProviderException providerFailure(RestClientResponseException exception) {
-		// Log only the status: the response body may echo request details, and the
-		// key must never be near a log line.
-		log.warn("Places provider returned HTTP {}", exception.getStatusCode().value());
+		// Log the status and Google's error reason, never the key or request headers.
+		// The reason is what distinguishes a bad restriction from a disabled API.
+		log.warn("Places provider returned HTTP {}{}", exception.getStatusCode().value(),
+				providerReason(exception));
 		return new PlaceProviderException();
+	}
+
+	private static String providerReason(RestClientResponseException exception) {
+		try {
+			String body = exception.getResponseBodyAsString();
+			String status = firstGroup(ERROR_STATUS, body);
+			String message = firstGroup(ERROR_MESSAGE, body);
+			if (status.isEmpty() && message.isEmpty()) {
+				return "";
+			}
+			String reason = (status + ": " + message).replaceAll("\\s+", " ").trim();
+			return " (" + (reason.length() > 300 ? reason.substring(0, 300) : reason) + ")";
+		}
+		catch (Exception ignored) {
+			return "";
+		}
+	}
+
+	private static String firstGroup(Pattern pattern, String text) {
+		Matcher matcher = pattern.matcher(text == null ? "" : text);
+		return matcher.find() ? matcher.group(1).trim() : "";
 	}
 
 	private static PlaceCandidate toCandidate(GooglePlace place) {
