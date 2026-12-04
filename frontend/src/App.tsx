@@ -1,5 +1,6 @@
 import AppFooter from './components/AppFooter'
 import AppNavbar from './components/AppNavbar'
+import BottomNav from './components/BottomNav'
 import ScrollToTop from './components/ScrollToTop'
 import AppRoutes from './routes/AppRoutes'
 
@@ -18,6 +19,7 @@ function App() {
       </main>
 
       <AppFooter />
+      <BottomNav />
     </div>
   )
 }

@@ -7,6 +7,7 @@ import TransportComparison from '../components/TransportComparison'
 import { useAuth } from '../hooks/useAuth'
 import { useRecommendation } from '../hooks/useRecommendation'
 import { apiErrorCode, apiErrorStatus, friendlyApiError, isColdStartLike } from '../lib/apiError'
+import { copy } from '../lib/copy'
 import {
   budgetStatusCopy,
   formatOpeningState,
@@ -134,7 +135,7 @@ export default function RestaurantDetailsPage() {
       <section className="ml-page">
         <div className="container">
           <PageLoader
-            label={isSlowLoading ? 'Waking up our kitchen…' : 'Loading restaurant details…'}
+            label={isSlowLoading ? copy.coldStart : copy.loading}
           />
           {isSlowLoading && (
             <p className="text-center text-muted small mb-0" role="status" aria-live="polite">
@@ -363,24 +364,24 @@ export default function RestaurantDetailsPage() {
                             className="spinner-border spinner-border-sm me-2"
                             aria-hidden="true"
                           ></span>
-                          Saving…
+                          Keeping…
                         </>
                       ) : saved ? (
                         <>
                           <i className="bi bi-bookmark-check-fill me-1" aria-hidden="true"></i>
-                          Saved
+                          Makan kept!
                         </>
                       ) : (
                         <>
                           <i className="bi bi-bookmark-plus me-1" aria-hidden="true"></i>
-                          Save restaurant
+                          {copy.save}
                         </>
                       )}
                     </button>
                   ) : (
                     <Link to={loginHref} className="btn btn-outline-dark">
                       <i className="bi bi-bookmark-plus me-1" aria-hidden="true"></i>
-                      Sign in to save
+                      Sign in to keep
                     </Link>
                   )}
                 </div>
