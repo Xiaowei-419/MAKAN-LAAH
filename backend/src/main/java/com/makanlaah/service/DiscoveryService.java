@@ -116,7 +116,11 @@ public class DiscoveryService {
 	}
 
 	private static boolean matchesBudget(PlaceCandidate candidate, Integer budget) {
-		return budget == null || Objects.equals(candidate.priceLevel(), budget);
+		// A budget is an upper bound: a cheaper category also fits. Unknown
+		// price stays excluded when a budget is set, as before, so it can never
+		// be silently guessed into the results.
+		return budget == null
+			|| (candidate.priceLevel() != null && candidate.priceLevel() <= budget);
 	}
 
 	private static boolean matchesOpenNow(PlaceCandidate candidate, boolean openNow) {
@@ -154,7 +158,8 @@ public class DiscoveryService {
 			candidate.longitude(),
 			foodMatch.score(),
 			foodMatch.reasons(),
-			PlaceMapper.attributions(candidate.photo()));
+			PlaceMapper.attributions(candidate.photo()),
+			PlaceMapper.budgetStatus(candidate.priceLevel(), budget));
 	}
 
 	/** Great-circle distance in metres; null when the provider gave no point. */

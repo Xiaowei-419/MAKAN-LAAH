@@ -117,7 +117,7 @@ public class PlaceRecommendationService {
 				score.mode(), score.accessibilityScore(), score.finalScore()))
 			.toList();
 		PlaceDetailsResponse place = PlaceMapper.details(
-			detail, straightLineDistance, foodMatch.score(), reasons);
+			detail, straightLineDistance, foodMatch.score(), reasons, budget);
 
 		return new PlaceRecommendationResponse(
 			place,

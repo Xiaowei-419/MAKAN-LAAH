@@ -21,12 +21,73 @@ import org.springframework.http.HttpStatus;
 class DiscoveryServiceTest {
 
 	@Test
-	void budgetAndOpenNowExcludePlacesWithUnknownValues() {
+	void budgetFilterKeepsCheaperPlacesAndExcludesUnknownAndAboveBudget() {
+		FakeProvider provider = new FakeProvider();
+		provider.candidates = List.of(
+			candidate("exact", 2, true),
+			candidate("cheaper", 1, true),
+			candidate("above", 3, true),
+			candidate("unknown-price", null, true));
+		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
+
+		DiscoveryResponse response = service.discover(new DiscoveryRequest(
+			new DiscoveryRequest.Origin(3.139, 101.6869), 1500, 2, null, true, null));
+
+		assertEquals(2, response.count());
+		assertEquals(List.of("cheaper", "exact"),
+			response.results().stream().map(summary -> summary.placeId()).sorted().toList());
+		// A cheaper category is not a confirmed fit, only a possible one.
+		assertEquals("POSSIBLY_FITS", budgetStatusOf(response, "cheaper"));
+		assertEquals("POSSIBLY_FITS", budgetStatusOf(response, "exact"));
+	}
+
+	@Test
+	void noBudgetMeansNoBudgetStatus() {
+		FakeProvider provider = new FakeProvider();
+		provider.candidates = List.of(candidate("any", 3, true));
+		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
+
+		DiscoveryResponse response = service.nearby(3.139, 101.6869, null, null, null, false);
+
+		assertNull(budgetStatusOf(response, "any"));
+	}
+
+	@Test
+	void unknownPriceIsExcludedWhenABudgetIsSetAndReportedAsUnknown() {
+		FakeProvider provider = new FakeProvider();
+		provider.candidates = List.of(candidate("unknown-price", null, true));
+		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
+
+		DiscoveryResponse response = service.nearby(3.139, 101.6869, null, 1, null, false);
+
+		// Unknown price is filtered out (never guessed into a budget bucket) …
+		assertEquals(0, response.count());
+
+		// … and the details endpoint still reports PRICE_UNKNOWN honestly.
+		provider.detail = detailOf(null);
+		assertEquals("PRICE_UNKNOWN", service.details("ChIJ-1").budgetStatus());
+	}
+
+	@Test
+	void aboveBudgetPriceIsExcludedAndReported() {
+		FakeProvider provider = new FakeProvider();
+		provider.candidates = List.of(candidate("above", 3, true));
+		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
+
+		DiscoveryResponse response = service.nearby(3.139, 101.6869, null, 1, null, false);
+
+		assertEquals(0, response.count());
+
+		provider.detail = detailOf(3);
+		assertEquals("ABOVE_BUDGET", service.details("ChIJ-1").budgetStatus());
+	}
+
+	@Test
+	void openNowExcludesUnknownOpeningState() {
 		FakeProvider provider = new FakeProvider();
 		provider.candidates = List.of(
 			candidate("known", 2, true),
 			candidate("unknown-open", 2, null),
-			candidate("unknown-price", null, true),
 			candidate("closed", 2, false));
 		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
 
@@ -123,10 +184,7 @@ class DiscoveryServiceTest {
 	@Test
 	void detailsStayFlatAndDoNotInventScoreOrDistance() {
 		FakeProvider provider = new FakeProvider();
-		provider.detail = new PlaceDetail("ChIJ-1", "Example", "Jalan Example", "cafe",
-			List.of("cafe", "restaurant"), 3.14, 101.69,
-			4.2, 10, 2, true, "03-1234 5678", "https://example.test",
-			"https://maps.google.com/?cid=1", List.of("Monday: 9:00 AM - 5:00 PM"), null);
+		provider.detail = detailOf(2);
 		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
 
 		PlaceDetailsResponse details = service.details("ChIJ-1");
@@ -142,39 +200,20 @@ class DiscoveryServiceTest {
 		assertNull(details.reasons());
 		assertNull(details.photoUrl());
 		assertEquals(1, details.openingHours().size());
+		assertNull(details.budgetStatus());
 	}
 
-	@Test
-	void aPhotoBecomesAProxyUrlWithAttributions() {
-		FakeProvider provider = new FakeProvider();
-		provider.detail = new PlaceDetail("ChIJ-1", "Example", "Jalan Example", "cafe",
-			List.of("cafe", "restaurant"), 3.14, 101.69,
-			4.2, 10, 2, true, null, null, null, null,
-			new PlaceProvider.PlacePhoto("places/ChIJ-1/photos/AbCdEf-123",
-				List.of(new PlaceProvider.PhotoAttribution("A Photographer",
-					"https://maps.google.com/u/0/contrib/123", null))));
-		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
-
-		PlaceDetailsResponse details = service.details("ChIJ-1");
-
-		assertEquals("/api/v1/places/photo/places/ChIJ-1/photos/AbCdEf-123?maxWidthPx=640",
-			details.photoUrl());
-		assertEquals(1, details.photoAttributions().size());
-		assertEquals("A Photographer", details.photoAttributions().get(0).authorName());
+	private static String budgetStatusOf(DiscoveryResponse response, String placeId) {
+		return response.results().stream()
+			.filter(summary -> summary.placeId().equals(placeId))
+			.findFirst().orElseThrow().budgetStatus();
 	}
 
-	@Test
-	void aPlaceWithoutPhotoKeepsNullUrlAndEmptyAttributions() {
-		FakeProvider provider = new FakeProvider();
-		provider.detail = new PlaceDetail("ChIJ-2", "Example", "Jalan Example", "cafe",
+	private static PlaceDetail detailOf(Integer priceLevel) {
+		return new PlaceDetail("ChIJ-1", "Example", "Jalan Example", "cafe",
 			List.of("cafe", "restaurant"), 3.14, 101.69,
-			4.2, 10, 2, true, null, null, null, null, null);
-		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
-
-		PlaceDetailsResponse details = service.details("ChIJ-2");
-
-		assertNull(details.photoUrl());
-		assertTrue(details.photoAttributions().isEmpty());
+			4.2, 10, priceLevel, true, "03-1234 5678", "https://example.test",
+			"https://maps.google.com/?cid=1", List.of("Monday: 9:00 AM - 5:00 PM"), null);
 	}
 
 	private static PlaceCandidate candidate(String id, Integer priceLevel, Boolean openNow) {

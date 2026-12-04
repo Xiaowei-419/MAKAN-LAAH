@@ -245,13 +245,14 @@ public class RecommendationService {
 		}
 
 		if (priceLevel == budget) {
-			reasons.add("Fits your " + budgetLabel(budget) + " budget (Google price level "
-				+ priceLevel + ").");
+			reasons.add("Possibly fits your " + budgetLabel(budget)
+				+ " budget (Google price level " + priceLevel
+				+ " is a category, not a confirmed menu price — check the menu).");
 			return Component.informative(100.0);
 		}
 
 		if (priceLevel < budget) {
-			reasons.add("Cheaper than your " + budgetLabel(budget)
+			reasons.add("Possibly fits — cheaper category than your " + budgetLabel(budget)
 				+ " budget (Google price level " + priceLevel + ").");
 			return Component.informative(50.0);
 		}
