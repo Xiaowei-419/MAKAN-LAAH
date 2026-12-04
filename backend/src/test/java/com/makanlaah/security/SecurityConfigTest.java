@@ -45,4 +45,26 @@ class SecurityConfigTest {
 			.andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 	}
 
+	@Test
+	void guestDiscoveryEndpointsStayPublic() throws Exception {
+		// The public surface is exactly: discovery, routes, recommendations,
+		// place details and photos. Everything user-specific requires a token.
+		for (String path : new String[] {
+				"/api/v1/places/nearby?lat=3.139&lng=101.6869",
+				"/api/v1/places/ChIJ-example",
+				"/api/v1/places/photo/places/ChIJ-example/photos/AbCdEf-123" }) {
+			this.mockMvc.perform(get(path))
+				// Provider endpoints answer 502/404/etc. from the (mocked)
+				// provider, never 401 — routing must treat them as public.
+				.andExpect(status().is(serviceUnavailableOrOther()));
+		}
+	}
+
+	private static org.hamcrest.Matcher<Integer> serviceUnavailableOrOther() {
+		return org.hamcrest.Matchers.anyOf(
+			org.hamcrest.Matchers.is(502),
+			org.hamcrest.Matchers.is(503),
+			org.hamcrest.Matchers.is(404));
+	}
+
 }
