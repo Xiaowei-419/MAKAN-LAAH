@@ -7,6 +7,7 @@ import com.makanlaah.exception.PlaceProviderException;
 import com.makanlaah.exception.ProviderNotConfiguredException;
 import com.makanlaah.exception.ResourceNotFoundException;
 import java.util.List;
+import org.springframework.http.ResponseEntity;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
@@ -35,35 +36,36 @@ import org.springframework.web.client.RestClientResponseException;
 public class GooglePlacesClient implements PlaceProvider {
 
 	private static final Logger log = LoggerFactory.getLogger(GooglePlacesClient.class);
-
 	private static final Pattern ERROR_STATUS = Pattern.compile("\"status\"\\s*:\\s*\"([^\"]+)\"");
 	private static final Pattern ERROR_MESSAGE = Pattern.compile("\"message\"\\s*:\\s*\"([^\"]+)\"");
 	private static final Pattern ERROR_REASON = Pattern.compile("\"reason\"\\s*:\\s*\"([^\"]+)\"");
 
-	private static final String NEARBY_FIELD_MASK = String.join(",",
-		"places.id",
-		"places.displayName",
-		"places.formattedAddress",
-		"places.location",
-		"places.primaryType",
-		"places.types",
-		"places.rating",
-		"places.userRatingCount",
-		"places.priceLevel",
-		"places.currentOpeningHours.openNow",
-		"places.regularOpeningHours.openNow");
+		private static final String NEARBY_FIELD_MASK = String.join(",",
+			"places.id",
+			"places.displayName",
+			"places.formattedAddress",
+			"places.location",
+			"places.primaryType",
+			"places.types",
+			"places.rating",
+			"places.userRatingCount",
+			"places.priceLevel",
+			"places.photos",
+			"places.currentOpeningHours.openNow",
+			"places.regularOpeningHours.openNow");
 
-	private static final String DETAILS_FIELD_MASK = String.join(",",
-		"id",
-		"displayName",
-		"formattedAddress",
-		"location",
-		"primaryType",
-		"types",
-		"rating",
-		"userRatingCount",
-		"priceLevel",
-		"currentOpeningHours.openNow",
+		private static final String DETAILS_FIELD_MASK = String.join(",",
+			"id",
+			"displayName",
+			"formattedAddress",
+			"location",
+			"primaryType",
+			"types",
+			"rating",
+			"userRatingCount",
+			"priceLevel",
+			"photos",
+			"currentOpeningHours.openNow",
 		"regularOpeningHours.openNow",
 		"regularOpeningHours.weekdayDescriptions",
 		"nationalPhoneNumber",
@@ -72,6 +74,13 @@ public class GooglePlacesClient implements PlaceProvider {
 
 	/** Place IDs are opaque, but must be safe to place in a URL path. */
 	private static final Pattern PLACE_ID_PATTERN = Pattern.compile("[A-Za-z0-9_.-]{1,300}");
+
+	/**
+	 * Photo resource names look like {@code places/PLACE_ID/photos/PHOTO_REF}.
+	 * Validated before the name is used in the media proxy path.
+	 */
+	private static final Pattern PHOTO_NAME_PATTERN =
+		Pattern.compile("places/[A-Za-z0-9_.-]{1,300}/photos/[A-Za-z0-9_.-]{1,500}");
 
 	private final RestClient restClient;
 	private final String apiKey;
@@ -131,6 +140,52 @@ public class GooglePlacesClient implements PlaceProvider {
 		}
 		catch (RestClientException exception) {
 			log.warn("Places provider call failed: {}", exception.getClass().getSimpleName());
+			throw new PlaceProviderException();
+		}
+	}
+
+	/**
+	 * Streams one place photo from Google. The API key is used server-side only;
+	 * the bytes are passed straight through to the browser and never stored.
+	 *
+	 * @param photoName a Places API photo resource name such as
+	 *     {@code places/PLACE_ID/photos/PHOTO_REF}
+	 * @param maxWidthPx requested width, clamped to 50-4800 by the API
+	 */
+	@Override
+	public ResponseEntity<byte[]> photoMedia(String photoName, int maxWidthPx) {
+		requireApiKey();
+
+		// Photo names are opaque resource names; validate so nothing else can be
+		// smuggled through the proxy path.
+		if (photoName == null || !PHOTO_NAME_PATTERN.matcher(photoName.trim()).matches()) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "photo name is not valid.");
+		}
+
+		try {
+			// photoName is validated by PHOTO_NAME_PATTERN, so it is safe to embed
+			// directly; a path variable would percent-encode its slashes.
+			return this.restClient.get()
+				.uri("/v1/" + photoName.trim() + "/media?maxWidthPx=" + maxWidthPx)
+				.header("X-Goog-Api-Key", this.apiKey)
+				.accept(MediaType.IMAGE_JPEG)
+				.retrieve()
+				.toEntity(byte[].class);
+		}
+		catch (RestClientResponseException exception) {
+			log.warn("Places photo media returned HTTP {}{}", exception.getStatusCode().value(),
+					providerReason(exception));
+			if (exception.getStatusCode().value() == HttpStatus.NOT_FOUND.value()) {
+				throw new ResourceNotFoundException("Photo not found.");
+			}
+			throw providerFailure(exception);
+		}
+		catch (ResourceAccessException exception) {
+			log.warn("Places photo media could not be reached: {}", exception.getClass().getSimpleName());
+			throw new PlaceProviderException();
+		}
+		catch (RestClientException exception) {
+			log.warn("Places photo media call failed: {}", exception.getClass().getSimpleName());
 			throw new PlaceProviderException();
 		}
 	}
@@ -243,7 +298,8 @@ public class GooglePlacesClient implements PlaceProvider {
 			place.rating(),
 			place.userRatingCount(),
 			priceLevel(place.priceLevel()),
-			openNow(place));
+			openNow(place),
+			photo(place));
 	}
 
 	private static PlaceDetail toDetail(GooglePlace place) {
@@ -276,7 +332,42 @@ public class GooglePlacesClient implements PlaceProvider {
 			trimToNull(place.nationalPhoneNumber()),
 			trimToNull(place.websiteUri()),
 			trimToNull(place.googleMapsUri()),
-			openingHours == null || openingHours.isEmpty() ? null : openingHours);
+			openingHours == null || openingHours.isEmpty() ? null : openingHours,
+			photo(place));
+	}
+
+	/**
+	 * The first photo Google returned, with the attributions Google requires.
+	 * Only the photo resource name is kept; the media URL is built per request
+	 * because Google forbids caching photo names long-term.
+	 */
+	private static PlacePhoto photo(GooglePlace place) {
+		if (place.photos() == null || place.photos().isEmpty()) {
+			return null;
+		}
+		for (GooglePhoto candidate : place.photos()) {
+			String name = trimToNull(candidate.name());
+			if (name == null || !PHOTO_NAME_PATTERN.matcher(name).matches()) {
+				continue;
+			}
+			return new PlacePhoto(name, attributions(candidate.authorAttributions()));
+		}
+		return null;
+	}
+
+	private static List<PhotoAttribution> attributions(List<GoogleAttribution> values) {
+		if (values == null || values.isEmpty()) {
+			return List.of();
+		}
+		return values.stream()
+			.map(value -> new PhotoAttribution(
+				trimToNull(value.authorName()),
+				trimToNull(value.authorUrl()),
+				trimToNull(value.photoUri())))
+			.filter(attribution -> attribution.authorName() != null
+				|| attribution.authorUrl() != null
+				|| attribution.photoUri() != null)
+			.toList();
 	}
 
 	private static String placeId(GooglePlace place) {
@@ -370,11 +461,23 @@ public class GooglePlacesClient implements PlaceProvider {
 			Double rating,
 			Integer userRatingCount,
 			String priceLevel,
+			List<GooglePhoto> photos,
 			OpeningHours currentOpeningHours,
 			OpeningHours regularOpeningHours,
 			String nationalPhoneNumber,
 			String websiteUri,
 			String googleMapsUri) {
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	record GooglePhoto(
+			String name,
+			Integer widthPx,
+			Integer heightPx,
+			List<GoogleAttribution> authorAttributions) {
+	}
+
+	record GoogleAttribution(String authorName, String authorUrl, String photoUri) {
 	}
 
 	record DisplayName(String text) {

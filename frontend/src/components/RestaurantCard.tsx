@@ -7,6 +7,7 @@ import {
   formatReviewCount,
   formatScore,
   humanizeCategory,
+  resolvePhotoUrl,
 } from '../lib/format'
 import type { Coordinates } from '../types/location'
 import type { NearbyPlace } from '../types/place'
@@ -70,14 +71,16 @@ export default function RestaurantCard({
   const score = formatScore(place.score)
   const categoryName = humanizeCategory(place.category)
   const reasons = (place.reasons ?? []).filter(Boolean)
-  const hasPhoto = Boolean(place.photoUrl) && !imageFailed
+  const photoSrc = resolvePhotoUrl(place.photoUrl)
+  const hasPhoto = Boolean(photoSrc) && !imageFailed
+  const attribution = place.photoAttributions?.find((item) => item.authorName) ?? null
   const detailsHref = buildDetailsHref(place, origin, budget, category, radiusMeters)
 
   return (
     <article className="ml-restaurant-card h-100">
       <div className="ml-restaurant-media">
         <img
-          src={hasPhoto ? (place.photoUrl as string) : '/images/food-placeholder.svg'}
+          src={hasPhoto ? (photoSrc as string) : '/images/food-placeholder.svg'}
           alt={hasPhoto ? `Food or storefront at ${place.name}` : ''}
           loading="lazy"
           onError={() => setImageFailed(true)}
@@ -94,6 +97,18 @@ export default function RestaurantCard({
 
         {score !== null && <span className="ml-score-badge">{score}</span>}
         {!hasPhoto && <span className="ml-photo-note">No photo available</span>}
+        {hasPhoto && attribution && (
+          <span className="ml-photo-attribution">
+            Photo:{' '}
+            {attribution.authorUrl ? (
+              <a href={attribution.authorUrl} target="_blank" rel="noreferrer">
+                {attribution.authorName}
+              </a>
+            ) : (
+              attribution.authorName
+            )}
+          </span>
+        )}
       </div>
 
       <div className="ml-restaurant-body">

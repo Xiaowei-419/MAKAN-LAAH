@@ -1,3 +1,5 @@
+import { API_BASE_URL } from './env'
+
 const PRICE_LEVEL_LABELS: Record<number, string> = {
   1: 'Inexpensive',
   2: 'Moderate',
@@ -80,6 +82,21 @@ export function formatOpeningState(openNow?: boolean | null): string | null {
     return null
   }
   return openNow ? 'Open now' : 'Closed now'
+}
+
+/**
+ * The backend returns photo URLs as paths on the API (`/api/v1/places/photo/…`)
+ * because the Google key must stay server-side. Prefix them with the API base
+ * URL so the browser loads the image from our backend, not from Google.
+ */
+export function resolvePhotoUrl(photoUrl?: string | null): string | null {
+  if (!photoUrl) {
+    return null
+  }
+  if (/^https?:\/\//i.test(photoUrl)) {
+    return photoUrl
+  }
+  return `${API_BASE_URL}${photoUrl.startsWith('/') ? '' : '/'}${photoUrl}`
 }
 
 export function displayNameFromEmail(email?: string | null): string {

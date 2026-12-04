@@ -219,6 +219,68 @@ class GooglePlacesClientTest {
 		server.verify();
 	}
 
+	@Test
+	void nearbyAndDetailsCarryTheFirstPhotoWithAttributions() {
+		RestClient.Builder builder = RestClient.builder();
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		GooglePlacesClient client = client(builder, "test-key");
+
+		server.expect(requestTo(BASE_URL + "/v1/places/ChIJ-place-1"))
+			.andExpect(header("X-Goog-FieldMask", containsString("photos")))
+			.andRespond(withSuccess("""
+				{
+				  "id": "ChIJ-place-1",
+				  "displayName": { "text": "Nasi Kandar Example" },
+				  "photos": [
+				    {
+				      "name": "places/ChIJ-place-1/photos/AbCdEf-123",
+				      "widthPx": 1600,
+				      "heightPx": 1067,
+				      "authorAttributions": [
+				        { "authorName": "A Photographer", "authorUrl": "https://maps.google.com/u/0/contrib/123" }
+				      ]
+				    }
+				  ]
+				}
+				""", MediaType.APPLICATION_JSON));
+
+		PlaceDetail detail = client.placeDetails("ChIJ-place-1");
+
+		server.verify();
+		assertEquals("places/ChIJ-place-1/photos/AbCdEf-123", detail.photo().photoName());
+		assertEquals(1, detail.photo().authorAttributions().size());
+		assertEquals("A Photographer", detail.photo().authorAttributions().get(0).authorName());
+	}
+
+	@Test
+	void photoMediaStreamsBytesWithKeyAndClampedWidth() {
+		RestClient.Builder builder = RestClient.builder();
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		GooglePlacesClient client = client(builder, "test-key");
+
+		server.expect(requestTo(BASE_URL + "/v1/places/ChIJ-place-1/photos/AbCdEf-123/media?maxWidthPx=640"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("X-Goog-Api-Key", "test-key"))
+			.andRespond(withSuccess(new byte[] {1, 2, 3}, MediaType.IMAGE_JPEG));
+
+		var response = client.photoMedia("places/ChIJ-place-1/photos/AbCdEf-123", 640);
+
+		server.verify();
+		assertEquals(3, response.getBody().length);
+	}
+
+	@Test
+	void unsafePhotoNameIsRejectedBeforeHttp() {
+		RestClient.Builder builder = RestClient.builder();
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		GooglePlacesClient client = client(builder, "test-key");
+
+		assertThrows(com.makanlaah.exception.ApiException.class,
+			() -> client.photoMedia("https://evil.example/secret", 640));
+
+		server.verify();
+	}
+
 	private static GooglePlacesClient client(RestClient.Builder builder, String apiKey) {
 		GooglePlacesProperties properties = new GooglePlacesProperties(apiKey, BASE_URL,
 			Duration.ofSeconds(1), Duration.ofSeconds(1), 20, "en", "MY");

@@ -14,6 +14,7 @@ import {
   formatReviewCount,
   formatScore,
   humanizeCategory,
+  resolvePhotoUrl,
 } from '../lib/format'
 import { numberParam } from '../lib/query'
 import {
@@ -228,7 +229,9 @@ export default function RestaurantDetailsPage() {
   const category = humanizeCategory(details.category)
   const openingState = formatOpeningState(details.openNow)
   const reasons = (recommendation?.reasons ?? details.reasons ?? []).filter(Boolean)
-  const hasPhoto = Boolean(details.photoUrl) && failedPlaceId !== details.placeId
+  const photoSrc = resolvePhotoUrl(details.photoUrl)
+  const hasPhoto = Boolean(photoSrc) && failedPlaceId !== details.placeId
+  const photoAttribution = details.photoAttributions?.find((item) => item.authorName) ?? null
   const mapsUrl =
     details.mapsUrl && details.mapsUrl.length > 0
       ? details.mapsUrl
@@ -254,8 +257,9 @@ export default function RestaurantDetailsPage() {
             <article className="ml-detail-card">
               <div className="ml-detail-media">
                 <img
-                  src={hasPhoto ? (details.photoUrl as string) : '/images/food-placeholder.svg'}
+                  src={hasPhoto ? (photoSrc as string) : '/images/food-placeholder.svg'}
                   alt={hasPhoto ? `Food or storefront at ${details.name}` : ''}
+                  loading="lazy"
                   onError={() => setFailedPlaceId(details.placeId)}
                 />
 
@@ -273,6 +277,18 @@ export default function RestaurantDetailsPage() {
                 </div>
 
                 {!hasPhoto && <span className="ml-photo-note">No photo available</span>}
+                {hasPhoto && photoAttribution && (
+                  <span className="ml-photo-attribution">
+                    Photo:{' '}
+                    {photoAttribution.authorUrl ? (
+                      <a href={photoAttribution.authorUrl} target="_blank" rel="noreferrer">
+                        {photoAttribution.authorName}
+                      </a>
+                    ) : (
+                      photoAttribution.authorName
+                    )}
+                  </span>
+                )}
               </div>
 
               <div className="ml-detail-body">

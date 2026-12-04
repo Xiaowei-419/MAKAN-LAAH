@@ -149,13 +149,12 @@ public class DiscoveryService {
 			candidate.priceLevel(),
 			distance,
 			candidate.openNow(),
-			// No backend photo proxy yet, so a photo URL would need the key in the
-			// browser. Stay honest and omit it.
-			null,
+			PlaceMapper.photoUrl(candidate.photo()),
 			candidate.latitude(),
 			candidate.longitude(),
 			foodMatch.score(),
-			foodMatch.reasons());
+			foodMatch.reasons(),
+			PlaceMapper.attributions(candidate.photo()));
 	}
 
 	/** Great-circle distance in metres; null when the provider gave no point. */

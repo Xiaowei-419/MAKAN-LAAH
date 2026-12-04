@@ -6,6 +6,10 @@ import java.util.List;
  * One place as shown in a results grid. Fields the provider did not return are
  * null, never zero or invented. {@code score} and {@code reasons} stay null
  * until the Phase 9 recommendation engine produces them.
+ *
+ * <p>{@code photoUrl} points at the backend photo proxy (the Google key stays
+ * server-side) and is null when Google has no photo. {@code photoAttributions}
+ * carries the author credits Google requires wherever a photo is displayed.</p>
  */
 public record PlaceSummary(
 		String placeId,
@@ -21,5 +25,6 @@ public record PlaceSummary(
 		Double lat,
 		Double lng,
 		Double score,
-		List<String> reasons) {
+		List<String> reasons,
+		List<PlaceDetailsResponse.PhotoAttribution> photoAttributions) {
 }

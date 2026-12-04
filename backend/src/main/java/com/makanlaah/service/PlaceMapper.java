@@ -1,6 +1,7 @@
 package com.makanlaah.service;
 
 import com.makanlaah.client.PlaceProvider.PlaceDetail;
+import com.makanlaah.client.PlaceProvider.PlacePhoto;
 import com.makanlaah.dto.PlaceDetailsResponse;
 import java.util.List;
 
@@ -26,9 +27,7 @@ public final class PlaceMapper {
 			detail.priceLevel(),
 			distanceMeters,
 			detail.openNow(),
-			// No backend photo proxy yet, so a photo URL would need the key in the
-			// browser. Stay honest and omit it.
-			null,
+			photoUrl(detail.photo()),
 			detail.latitude(),
 			detail.longitude(),
 			score,
@@ -36,7 +35,31 @@ public final class PlaceMapper {
 			detail.phoneNumber(),
 			detail.website(),
 			detail.mapsUrl(),
-			detail.openingHours());
+			detail.openingHours(),
+			attributions(detail.photo()));
+	}
+
+	/**
+	 * A backend proxy URL, so the Google key never reaches the browser. The
+	 * browser fetches the image bytes from our own API; nothing is stored.
+	 */
+	public static String photoUrl(PlacePhoto photo) {
+		if (photo == null || photo.photoName() == null) {
+			return null;
+		}
+		return "/api/v1/places/photo/" + photo.photoName() + "?maxWidthPx=640";
+	}
+
+	public static List<PlaceDetailsResponse.PhotoAttribution> attributions(PlacePhoto photo) {
+		if (photo == null || photo.authorAttributions() == null) {
+			return List.of();
+		}
+		return photo.authorAttributions().stream()
+			.map(attribution -> new PlaceDetailsResponse.PhotoAttribution(
+				attribution.authorName(),
+				attribution.authorUrl(),
+				attribution.photoUri()))
+			.toList();
 	}
 
 }

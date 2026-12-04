@@ -1031,6 +1031,28 @@ code {
   font-weight: 600;
 }
 
+/* Google photo author credit, shown wherever a Google photo is displayed. */
+.ml-photo-attribution {
+  position: absolute;
+  bottom: 0.7rem;
+  right: 0.7rem;
+  max-width: 60%;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(6, 40, 26, 0.72);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-photo-attribution a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .ml-restaurant-body {
   display: flex;
   flex: 1;

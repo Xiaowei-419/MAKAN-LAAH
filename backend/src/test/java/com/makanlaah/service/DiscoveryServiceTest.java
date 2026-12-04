@@ -126,7 +126,7 @@ class DiscoveryServiceTest {
 		provider.detail = new PlaceDetail("ChIJ-1", "Example", "Jalan Example", "cafe",
 			List.of("cafe", "restaurant"), 3.14, 101.69,
 			4.2, 10, 2, true, "03-1234 5678", "https://example.test",
-			"https://maps.google.com/?cid=1", List.of("Monday: 9:00 AM - 5:00 PM"));
+			"https://maps.google.com/?cid=1", List.of("Monday: 9:00 AM - 5:00 PM"), null);
 		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
 
 		PlaceDetailsResponse details = service.details("ChIJ-1");
@@ -144,20 +144,53 @@ class DiscoveryServiceTest {
 		assertEquals(1, details.openingHours().size());
 	}
 
+	@Test
+	void aPhotoBecomesAProxyUrlWithAttributions() {
+		FakeProvider provider = new FakeProvider();
+		provider.detail = new PlaceDetail("ChIJ-1", "Example", "Jalan Example", "cafe",
+			List.of("cafe", "restaurant"), 3.14, 101.69,
+			4.2, 10, 2, true, null, null, null, null,
+			new PlaceProvider.PlacePhoto("places/ChIJ-1/photos/AbCdEf-123",
+				List.of(new PlaceProvider.PhotoAttribution("A Photographer",
+					"https://maps.google.com/u/0/contrib/123", null))));
+		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
+
+		PlaceDetailsResponse details = service.details("ChIJ-1");
+
+		assertEquals("/api/v1/places/photo/places/ChIJ-1/photos/AbCdEf-123?maxWidthPx=640",
+			details.photoUrl());
+		assertEquals(1, details.photoAttributions().size());
+		assertEquals("A Photographer", details.photoAttributions().get(0).authorName());
+	}
+
+	@Test
+	void aPlaceWithoutPhotoKeepsNullUrlAndEmptyAttributions() {
+		FakeProvider provider = new FakeProvider();
+		provider.detail = new PlaceDetail("ChIJ-2", "Example", "Jalan Example", "cafe",
+			List.of("cafe", "restaurant"), 3.14, 101.69,
+			4.2, 10, 2, true, null, null, null, null, null);
+		DiscoveryService service = new DiscoveryService(provider, new RecommendationService());
+
+		PlaceDetailsResponse details = service.details("ChIJ-2");
+
+		assertNull(details.photoUrl());
+		assertTrue(details.photoAttributions().isEmpty());
+	}
+
 	private static PlaceCandidate candidate(String id, Integer priceLevel, Boolean openNow) {
 		return new PlaceCandidate(id, id, "Address", "restaurant", List.of("restaurant"),
-			3.139, 101.6869, 4.0, 10, priceLevel, openNow);
+			3.139, 101.6869, 4.0, 10, priceLevel, openNow, null);
 	}
 
 	private static PlaceCandidate candidateAt(String id, double lat, double lng) {
 		return new PlaceCandidate(id, id, "Address", "restaurant", List.of("restaurant"),
-			lat, lng, 4.0, 10, 2, true);
+			lat, lng, 4.0, 10, 2, true, null);
 	}
 
 	private static PlaceCandidate candidateAtWithRating(String id, double lat, double lng,
 			double rating) {
 		return new PlaceCandidate(id, id, "Address", "restaurant", List.of("restaurant"),
-			lat, lng, rating, 100, 2, true);
+			lat, lng, rating, 100, 2, true, null);
 	}
 
 	private static final class FakeProvider implements PlaceProvider {
@@ -178,6 +211,12 @@ class DiscoveryServiceTest {
 		@Override
 		public PlaceDetail placeDetails(String placeId) {
 			return this.detail;
+		}
+
+		@Override
+		public org.springframework.http.ResponseEntity<byte[]> photoMedia(String photoName,
+				int maxWidthPx) {
+			return org.springframework.http.ResponseEntity.ok().body(new byte[] {1, 2, 3});
 		}
 
 	}

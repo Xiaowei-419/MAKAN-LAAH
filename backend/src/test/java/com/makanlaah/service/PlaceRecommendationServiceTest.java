@@ -209,7 +209,7 @@ class PlaceRecommendationServiceTest {
 			"malaysian_restaurant", List.of("malaysian_restaurant", "restaurant"),
 			LAT, LNG, 4.0, 167, priceLevel, true,
 			"03-1234 5678", "https://example.test", "https://maps.google.com/?cid=1",
-			List.of("Monday: 10:00 AM - 10:00 PM"));
+			List.of("Monday: 10:00 AM - 10:00 PM"), null);
 	}
 
 	private static PlaceDetail detailWithoutCoordinates() {
@@ -217,7 +217,7 @@ class PlaceRecommendationServiceTest {
 			"malaysian_restaurant", List.of("malaysian_restaurant", "restaurant"),
 			null, null, 4.0, 167, 2, true,
 			"03-1234 5678", "https://example.test", "https://maps.google.com/?cid=1",
-			List.of("Monday: 10:00 AM - 10:00 PM"));
+			List.of("Monday: 10:00 AM - 10:00 PM"), null);
 	}
 
 	private static final class FakePlaceProvider implements PlaceProvider {
@@ -239,6 +239,12 @@ class PlaceRecommendationServiceTest {
 		public PlaceDetail placeDetails(String placeId) {
 			this.calls++;
 			return this.detail;
+		}
+
+		@Override
+		public org.springframework.http.ResponseEntity<byte[]> photoMedia(String photoName,
+				int maxWidthPx) {
+			return org.springframework.http.ResponseEntity.ok().body(new byte[] {1, 2, 3});
 		}
 
 	}
