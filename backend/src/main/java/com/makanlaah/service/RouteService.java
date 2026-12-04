@@ -37,6 +37,7 @@ public class RouteService {
 		double destLng = request.destination().lng();
 		requireCoordinates(originLat, originLng);
 		requireCoordinates(destLat, destLng);
+		requireDistinctEndpoints(originLat, originLng, destLat, destLng);
 
 		List<RouteComparisonResponse.RouteOption> options = RouteModes.normalize(request.modes()).stream()
 			.map(mode -> option(mode, originLat, originLng, destLat, destLng))
@@ -52,13 +53,44 @@ public class RouteService {
 			double originLng, double destLat, double destLng) {
 
 		RouteLeg leg = this.routeProvider.computeRoute(originLat, originLng, destLat, destLng, mode);
-		if (leg == null || (leg.durationSeconds() == null && leg.distanceMeters() == null)) {
-			return new RouteComparisonResponse.RouteOption(
-				mode.name(), false, null, null, null, noRouteMessage(mode));
+		if (leg == null) {
+			return unavailable(mode, noRouteMessage(mode));
+		}
+
+		// A partially-populated leg is kept honest: only real values survive,
+		// and nonsense values never display as a zero-minute journey.
+		Integer duration = sane(leg.durationSeconds(), 0, 60 * 60 * 24);
+		Integer distance = sane(leg.distanceMeters(), 0, 1_000 * 1000);
+		if (duration == null && distance == null) {
+			return unavailable(mode, noRouteMessage(mode));
 		}
 
 		return new RouteComparisonResponse.RouteOption(
-			mode.name(), true, leg.durationSeconds(), leg.distanceMeters(), null, null);
+			mode.name(), true, duration, distance, null, null);
+	}
+
+	private static RouteComparisonResponse.RouteOption unavailable(TravelMode mode, String message) {
+		return new RouteComparisonResponse.RouteOption(
+			mode.name(), false, null, null, null, message);
+	}
+
+	/** Clamps nonsense to null: a provider value outside sane bounds is dropped. */
+	private static Integer sane(Integer value, int min, int max) {
+		if (value == null || value < min || value > max) {
+			return null;
+		}
+		return value;
+	}
+
+	/**
+	 * A route from a point to itself has no journey; rejecting it up front
+	 * avoids three meaningless provider calls.
+	 */
+	private static void requireDistinctEndpoints(double originLat, double originLng,
+			double destLat, double destLng) {
+		if (originLat == destLat && originLng == destLng) {
+			throw invalid("origin and destination must be different points.");
+		}
 	}
 
 	private static String noRouteMessage(TravelMode mode) {
