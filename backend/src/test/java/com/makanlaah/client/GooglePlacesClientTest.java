@@ -192,6 +192,23 @@ class GooglePlacesClientTest {
 	}
 
 	@Test
+	void rateLimitedProviderBecomes429WithDistinctCode() {
+		RestClient.Builder builder = RestClient.builder();
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		GooglePlacesClient client = client(builder, "test-key");
+
+		server.expect(requestTo(BASE_URL + "/v1/places:searchNearby"))
+			.andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+
+		com.makanlaah.exception.ProviderRateLimitedException exception = assertThrows(
+			com.makanlaah.exception.ProviderRateLimitedException.class,
+			() -> client.searchNearby(3.139, 101.6869, 1500, Set.of("restaurant")));
+
+		assertEquals(HttpStatus.TOO_MANY_REQUESTS, exception.status());
+		assertEquals("PROVIDER_RATE_LIMITED", exception.code());
+	}
+
+	@Test
 	void unknownPlaceDetailsBecomesNotFound() {
 		RestClient.Builder builder = RestClient.builder();
 		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();

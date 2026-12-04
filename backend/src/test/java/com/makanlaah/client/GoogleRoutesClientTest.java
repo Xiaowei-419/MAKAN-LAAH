@@ -154,6 +154,23 @@ class GoogleRoutesClientTest {
 		assertEquals("ROUTE_PROVIDER_ERROR", exception.code());
 	}
 
+	@Test
+	void rateLimitedProviderBecomes429WithDistinctCode() {
+		RestClient.Builder builder = RestClient.builder();
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		GoogleRoutesClient client = client(builder, "test-key");
+
+		server.expect(requestTo(BASE_URL + "/directions/v2:computeRoutes"))
+			.andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+
+		com.makanlaah.exception.ProviderRateLimitedException exception = assertThrows(
+			com.makanlaah.exception.ProviderRateLimitedException.class,
+			() -> client.computeRoute(3.139, 101.6869, 3.145, 101.692, TravelMode.WALK));
+
+		assertEquals(HttpStatus.TOO_MANY_REQUESTS, exception.status());
+		assertEquals("PROVIDER_RATE_LIMITED", exception.code());
+	}
+
 	private static GoogleRoutesClient client(RestClient.Builder builder, String apiKey) {
 		GoogleRoutesProperties properties = new GoogleRoutesProperties(apiKey, BASE_URL,
 			Duration.ofSeconds(1), Duration.ofSeconds(1), "en", "MY");

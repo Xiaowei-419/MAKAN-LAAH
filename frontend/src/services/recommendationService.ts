@@ -1,3 +1,4 @@
+import { getCached, setCached } from '../lib/responseCache'
 import type { Coordinates } from '../types/location'
 import type { PlaceRecommendation } from '../types/recommendation'
 import type { TransportMode } from '../types/transport'
@@ -18,11 +19,30 @@ export interface RecommendationParams {
  *
  * The backend fetches real place details, computes real routes and returns the
  * deterministic score with its reasons. Guests do not need an account.
+ *
+ * Each recommendation bills one Places Details call plus up to three Routes
+ * calls server-side, so identical requests within a session are served from a
+ * short-lived cache. A retry after an error bypasses the cache by design:
+ * only successful responses are cached.
  */
-export function fetchRecommendation(
+export async function fetchRecommendation(
   params: RecommendationParams,
   signal?: AbortSignal,
 ): Promise<PlaceRecommendation> {
+  const cacheId = [
+    params.placeId,
+    params.origin ? `${params.origin.lat},${params.origin.lng}` : 'no-origin',
+    params.budget ?? 'any',
+    params.category ?? 'any',
+    params.radiusMeters ?? 'any',
+    (params.modes ?? []).slice().sort().join('+'),
+  ].join('|')
+
+  const cached = getCached<PlaceRecommendation>('recommendation', cacheId)
+  if (cached) {
+    return cached
+  }
+
   const preferences: Record<string, unknown> = {}
   if (params.budget !== null && params.budget !== undefined) {
     preferences.budget = params.budget
@@ -34,7 +54,7 @@ export function fetchRecommendation(
     preferences.radiusMeters = params.radiusMeters
   }
 
-  return apiRequest<PlaceRecommendation>('/api/v1/recommendations', {
+  const data = await apiRequest<PlaceRecommendation>('/api/v1/recommendations', {
     method: 'POST',
     signal,
     body: {
@@ -46,4 +66,7 @@ export function fetchRecommendation(
       modes: params.modes,
     },
   })
+
+  setCached('recommendation', cacheId, data)
+  return data
 }

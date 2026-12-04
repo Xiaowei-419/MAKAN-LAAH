@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.makanlaah.config.GooglePlacesProperties;
 import com.makanlaah.exception.ApiException;
 import com.makanlaah.exception.PlaceProviderException;
+import com.makanlaah.exception.ProviderRateLimitedException;
 import com.makanlaah.exception.ProviderNotConfiguredException;
 import com.makanlaah.exception.ResourceNotFoundException;
 import java.util.List;
@@ -240,11 +241,14 @@ public class GooglePlacesClient implements PlaceProvider {
 		}
 	}
 
-	private static PlaceProviderException providerFailure(RestClientResponseException exception) {
+	private static ApiException providerFailure(RestClientResponseException exception) {
 		// Log the status and Google's error reason, never the key or request headers.
 		// The reason is what distinguishes a bad restriction from a disabled API.
 		log.warn("Places provider returned HTTP {}{}", exception.getStatusCode().value(),
 				providerReason(exception));
+		if (exception.getStatusCode().value() == HttpStatus.TOO_MANY_REQUESTS.value()) {
+			return new ProviderRateLimitedException();
+		}
 		return new PlaceProviderException();
 	}
 

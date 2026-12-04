@@ -1,3 +1,4 @@
+import { getCached, setCached } from '../lib/responseCache'
 import { buildQuery } from '../lib/query'
 import type { NearbySearchResponse, PlaceDetails } from '../types/place'
 import type { TransportMode } from '../types/transport'
@@ -13,7 +14,13 @@ export interface NearbySearchParams {
   transport?: TransportMode
 }
 
-/** Public `GET /api/v1/places/nearby` (guest discovery). */
+/**
+ * Public `GET /api/v1/places/nearby` (guest discovery).
+ *
+ * Each search bills one Google Places nearby query server-side, so the same
+ * filters within a session reuse the previous response for a few minutes.
+ * Only successful responses are cached, so an error is always retried for real.
+ */
 export async function searchNearby(
   params: NearbySearchParams,
   signal?: AbortSignal,
@@ -28,7 +35,14 @@ export async function searchNearby(
     transport: params.transport,
   })
 
-  return apiRequest<NearbySearchResponse>(`/api/v1/places/nearby${query}`, { signal })
+  const cached = getCached<NearbySearchResponse>('nearby', query)
+  if (cached) {
+    return cached
+  }
+
+  const data = await apiRequest<NearbySearchResponse>(`/api/v1/places/nearby${query}`, { signal })
+  setCached('nearby', query, data)
+  return data
 }
 
 /** Public `GET /api/v1/places/{placeId}` (curated details). */
@@ -36,5 +50,15 @@ export async function fetchPlaceDetails(
   placeId: string,
   signal?: AbortSignal,
 ): Promise<PlaceDetails> {
-  return apiRequest<PlaceDetails>(`/api/v1/places/${encodeURIComponent(placeId)}`, { signal })
+  const cached = getCached<PlaceDetails>('place-details', placeId)
+  if (cached) {
+    return cached
+  }
+
+  const data = await apiRequest<PlaceDetails>(
+    `/api/v1/places/${encodeURIComponent(placeId)}`,
+    { signal },
+  )
+  setCached('place-details', placeId, data)
+  return data
 }

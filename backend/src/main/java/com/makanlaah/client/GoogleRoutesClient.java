@@ -3,6 +3,7 @@ package com.makanlaah.client;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.makanlaah.config.GoogleRoutesProperties;
 import com.makanlaah.exception.RouteProviderException;
+import com.makanlaah.exception.ProviderRateLimitedException;
 import com.makanlaah.exception.RouteProviderNotConfiguredException;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -86,6 +87,9 @@ public class GoogleRoutesClient implements RouteProvider {
 			// Log only the status: the response body may echo request details, and the
 			// key must never be near a log line.
 			log.warn("Routes provider returned HTTP {}", exception.getStatusCode().value());
+			if (exception.getStatusCode().value() == 429) {
+				throw new ProviderRateLimitedException();
+			}
 			throw new RouteProviderException();
 		}
 		catch (ResourceAccessException exception) {
