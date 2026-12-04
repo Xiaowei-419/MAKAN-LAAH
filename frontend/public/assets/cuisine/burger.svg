@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="t">
+  <title id="t">Illustration of a burger</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fde9db"/>
+      <stop offset="1" stop-color="#faf3d3"/>
+    </linearGradient>
+    <linearGradient id="bun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9b25e"/>
+      <stop offset="1" stop-color="#c98a3a"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <g fill="none" stroke="#f0d9c9" stroke-width="2" opacity="0.8">
+    <circle cx="90" cy="80" r="38"/>
+    <circle cx="558" cy="326" r="50"/>
+  </g>
+  <ellipse cx="320" cy="336" rx="150" ry="34" fill="#e8dcc4" opacity="0.5"/>
+  <path d="M190 200 a130 74 0 0 1 260 0 Z" fill="url(#bun)" stroke="#a06a2a" stroke-width="3"/>
+  <g fill="#fffaf0" opacity="0.85">
+    <ellipse cx="260" cy="172" rx="10" ry="5" transform="rotate(-18 260 172)"/>
+    <ellipse cx="320" cy="164" rx="10" ry="5"/>
+    <ellipse cx="380" cy="172" rx="10" ry="5" transform="rotate(18 380 172)"/>
+  </g>
+  <rect x="184" y="200" width="272" height="22" rx="11" fill="#477a49" stroke="#36544a" stroke-width="3"/>
+  <rect x="184" y="222" width="272" height="26" rx="13" fill="#b42318" opacity="0.85"/>
+  <rect x="188" y="248" width="264" height="26" rx="13" fill="#eac94d" stroke="#c9a12a" stroke-width="3"/>
+  <path d="M190 274 h260 v28 a24 24 0 0 1 -24 24 H214 a24 24 0 0 1 -24-24 Z" fill="url(#bun)" stroke="#a06a2a" stroke-width="3"/>
+  <g stroke="#8a5a20" stroke-width="2.5" fill="none" opacity="0.6">
+    <path d="M320 278 v6 M280 276 v6 M360 276 v6"/>
+  </g>
+</svg>

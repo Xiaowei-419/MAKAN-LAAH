@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="t">
+  <title id="t">Illustration of bakery pastries</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#faf3d3"/>
+      <stop offset="1" stop-color="#fde9db"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <g fill="none" stroke="#f0e4c0" stroke-width="2" opacity="0.8">
+    <circle cx="92" cy="76" r="38"/>
+    <circle cx="556" cy="326" r="50"/>
+  </g>
+  <ellipse cx="320" cy="344" rx="170" ry="32" fill="#e8dcc4" opacity="0.5"/>
+  <ellipse cx="320" cy="292" rx="180" ry="70" fill="#fffaf0" stroke="#d9cfae" stroke-width="3"/>
+  <g stroke="#c98a3a" stroke-width="3" stroke-linejoin="round">
+    <path d="M250 274 c-6-30 18-52 46-52 30 0 54 24 46 54 -14 20-80 20-92 0Z" fill="#e9b25e"/>
+    <path d="M258 274 q38 -18 78 0" fill="none" stroke="#a06a2a" stroke-width="2.5" opacity="0.7"/>
+  </g>
+  <g stroke="#b4562a" stroke-width="3" stroke-linejoin="round">
+    <path d="M380 264 c-5-26 16-46 40-46 26 0 46 20 40 46 -12 18-70 18-80 0Z" fill="#d99a3f"/>
+  </g>
+  <g fill="#fffaf0">
+    <ellipse cx="292" cy="248" rx="9" ry="6"/>
+    <ellipse cx="312" cy="242" rx="8" ry="5"/>
+    <ellipse cx="408" cy="240" rx="8" ry="5"/>
+  </g>
+  <g fill="#477a49" stroke="#36544a" stroke-width="2.5">
+    <circle cx="192" cy="296" r="8"/>
+    <circle cx="470" cy="296" r="8"/>
+  </g>
+</svg>

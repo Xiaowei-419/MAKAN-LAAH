@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import PageLoader from '../components/PageLoader'
+import RestaurantImage from '../components/RestaurantImage'
 import SetupNotice from '../components/SetupNotice'
 import StatePanel from '../components/StatePanel'
 import TransportComparison from '../components/TransportComparison'
@@ -16,7 +17,6 @@ import {
   formatReviewCount,
   formatScore,
   humanizeCategory,
-  resolvePhotoUrl,
 } from '../lib/format'
 import { numberParam } from '../lib/query'
 import {
@@ -56,7 +56,6 @@ export default function RestaurantDetailsPage() {
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const [failedPlaceId, setFailedPlaceId] = useState<string | null>(null)
 
   const loginHref = `/login?next=${encodeURIComponent(location.pathname + location.search)}`
 
@@ -243,8 +242,7 @@ export default function RestaurantDetailsPage() {
   const category = humanizeCategory(details.category)
   const openingState = formatOpeningState(details.openNow)
   const reasons = (recommendation?.reasons ?? details.reasons ?? []).filter(Boolean)
-  const photoSrc = resolvePhotoUrl(details.photoUrl)
-  const hasPhoto = Boolean(photoSrc) && failedPlaceId !== details.placeId
+  const hasPhoto = Boolean(details.photoUrl)
   const photoAttribution = details.photoAttributions?.find((item) => item.authorName) ?? null
   const budgetCopy = budgetStatusCopy(details.budgetStatus)
   const mapsUrl =
@@ -271,11 +269,10 @@ export default function RestaurantDetailsPage() {
           <div className="col-lg-7">
             <article className="ml-detail-card">
               <div className="ml-detail-media">
-                <img
-                  src={hasPhoto ? (photoSrc as string) : '/images/food-placeholder.svg'}
-                  alt={hasPhoto ? `Food or storefront at ${details.name}` : ''}
-                  loading="lazy"
-                  onError={() => setFailedPlaceId(details.placeId)}
+                <RestaurantImage
+                  photoUrl={details.photoUrl}
+                  category={details.category}
+                  alt={`Food or storefront at ${details.name}`}
                 />
 
                 <div className="ml-detail-media-badges">
@@ -291,7 +288,9 @@ export default function RestaurantDetailsPage() {
                   {score !== null && <span className="ml-score-badge">{score}</span>}
                 </div>
 
-                {!hasPhoto && <span className="ml-photo-note">No photo available</span>}
+                {!hasPhoto && (
+                  <span className="ml-photo-note">Illustration, not this restaurant</span>
+                )}
                 {hasPhoto && photoAttribution && (
                   <span className="ml-photo-attribution">
                     Photo:{' '}

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="t">
+  <title id="t">Illustration of a fried chicken meal</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#faf3d3"/>
+      <stop offset="1" stop-color="#fde9db"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <g fill="none" stroke="#f0e4c0" stroke-width="2" opacity="0.8">
+    <circle cx="92" cy="76" r="38"/>
+    <circle cx="556" cy="328" r="50"/>
+    <path d="M492 70c24-14 48-14 72 0M492 92c24-14 48-14 72 0"/>
+  </g>
+  <ellipse cx="320" cy="330" rx="180" ry="40" fill="#e8dcc4" opacity="0.5"/>
+  <path d="M150 250 h340 a20 20 0 0 1 18 30 l-14 34 a40 40 0 0 1 -36 24 H182 a40 40 0 0 1 -36-24 l-14-34 a20 20 0 0 1 18-30Z" fill="#fffaf0" stroke="#d9cfae" stroke-width="3"/>
+  <g fill="#d99a3f" stroke="#b4782a" stroke-width="3" stroke-linejoin="round">
+    <path d="M240 240 c18-20 42-24 58-10 14 12 12 32-4 44-18 14-44 12-58-6-10-12-8-20 4-28Z"/>
+    <path d="M368 244 c16-18 40-20 54-6 12 12 10 30-6 40-16 12-40 8-52-8-8-11-6-18 4-26Z"/>
+    <rect x="296" y="252" width="60" height="26" rx="12"/>
+  </g>
+  <g stroke="#8a5a20" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.7">
+    <path d="M258 236 l8 -8 M272 232 l6 -8 M352 238 l8 -8"/>
+  </g>
+  <g fill="#477a49" stroke="#36544a" stroke-width="2.5">
+    <circle cx="200" cy="266" r="8"/>
+    <circle cx="452" cy="262" r="8"/>
+  </g>
+</svg>
