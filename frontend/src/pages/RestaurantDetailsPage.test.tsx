@@ -62,6 +62,7 @@ describe('RestaurantDetailsPage', () => {
   it('renders the food match, component breakdown, reasons and final mode score', () => {
     mockedRecommendation.mockReturnValue({
       state: { status: 'success', data },
+      isSlowLoading: false,
       retry: vi.fn(),
     })
 

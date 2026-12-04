@@ -6,7 +6,7 @@ import StatePanel from '../components/StatePanel'
 import TransportComparison from '../components/TransportComparison'
 import { useAuth } from '../hooks/useAuth'
 import { useRecommendation } from '../hooks/useRecommendation'
-import { apiErrorCode, apiErrorStatus, friendlyApiError } from '../lib/apiError'
+import { apiErrorCode, apiErrorStatus, friendlyApiError, isColdStartLike } from '../lib/apiError'
 import {
   budgetStatusCopy,
   formatOpeningState,
@@ -43,7 +43,7 @@ export default function RestaurantDetailsPage() {
   const categoryFilter = parseCategoryType(searchParams.get('category'))
   const radiusMeters = parseRadiusMeters(searchParams.get('radiusMeters'))
 
-  const { state, retry } = useRecommendation(
+  const { state, retry, isSlowLoading } = useRecommendation(
     placeId ? { placeId, origin, budget, category: categoryFilter, radiusMeters } : null,
   )
   const data = state.status === 'success' ? state.data : null
@@ -133,7 +133,15 @@ export default function RestaurantDetailsPage() {
     return (
       <section className="ml-page">
         <div className="container">
-          <PageLoader label="Loading restaurant details…" />
+          <PageLoader
+            label={isSlowLoading ? 'Waking up our kitchen…' : 'Loading restaurant details…'}
+          />
+          {isSlowLoading && (
+            <p className="text-center text-muted small mb-0" role="status" aria-live="polite">
+              The backend is starting up after some idle time. This can take up to a minute on
+              the free hosting tier — hang tight.
+            </p>
+          )}
         </div>
       </section>
     )
@@ -201,7 +209,11 @@ export default function RestaurantDetailsPage() {
               tone="error"
               icon="bi-exclamation-triangle"
               title="Could not load this restaurant"
-              message={friendlyApiError(state.error, 'Something went wrong.')}
+              message={
+                isColdStartLike(state.error)
+                  ? 'The backend may still be waking up from sleep (up to a minute on the free hosting tier) and was already retried once. Please try again in a moment.'
+                  : friendlyApiError(state.error, 'Something went wrong.')
+              }
               actions={
                 <>
                   <button type="button" className="btn ml-btn-primary" onClick={retry}>

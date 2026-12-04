@@ -5,7 +5,7 @@ import RestaurantCardSkeleton from '../components/RestaurantCardSkeleton'
 import SetupNotice from '../components/SetupNotice'
 import StatePanel from '../components/StatePanel'
 import { useNearbySearch } from '../hooks/useNearbySearch'
-import { apiErrorCode, apiErrorStatus, friendlyApiError } from '../lib/apiError'
+import { apiErrorCode, apiErrorStatus, friendlyApiError, isColdStartLike } from '../lib/apiError'
 import { numberParam } from '../lib/query'
 import {
   RADIUS_OPTIONS,
@@ -66,13 +66,13 @@ function ErrorState({ error, editHref, onRetry }: ErrorStateProps) {
     )
   }
 
-  if (status === 0) {
+  if (status === 0 || isColdStartLike(error)) {
     return (
       <StatePanel
         tone="error"
         icon="bi-wifi-off"
-        title="Cannot reach the API"
-        message="The frontend could not reach the Spring Boot API. Start the backend, then try again."
+        title="Cannot reach the API yet"
+        message="The backend may still be waking up from sleep (this can take up to a minute on the free hosting tier). It was also retried automatically once. Please try again in a moment — your search filters are preserved."
         actions={
           <>
             <button type="button" className="btn ml-btn-primary" onClick={onRetry}>
@@ -130,7 +130,7 @@ export default function ResultsPage() {
     return { lat, lng, radiusMeters, budget, category, openNow, transport }
   }, [lat, lng, radiusMeters, budget, category, openNow, transport])
 
-  const { state, retry } = useNearbySearch(apiParams)
+  const { state, retry, isSlowLoading } = useNearbySearch(apiParams)
 
   const editParams = new URLSearchParams()
   if (lat !== null) editParams.set('lat', String(lat))
@@ -206,13 +206,27 @@ export default function ResultsPage() {
         )}
 
         {state.status === 'loading' && (
-          <div className="row g-4" aria-busy="true" aria-label="Loading nearby restaurants">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <div className="col-md-6 col-xl-4" key={index}>
-                <RestaurantCardSkeleton />
+          <>
+            {isSlowLoading && (
+              <div className="ml-cold-start-note" role="status" aria-live="polite">
+                <i className="bi bi-fire" aria-hidden="true"></i>
+                <span>
+                  <strong>Waking up our kitchen…</strong>
+                  <span className="d-block small text-muted">
+                    The backend is starting up after some idle time. This can take up to a minute
+                    on the free hosting tier — hang tight, your search is preserved.
+                  </span>
+                </span>
               </div>
-            ))}
-          </div>
+            )}
+            <div className="row g-4" aria-busy="true" aria-label="Loading nearby restaurants">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <div className="col-md-6 col-xl-4" key={index}>
+                  <RestaurantCardSkeleton />
+                </div>
+              ))}
+            </div>
+          </>
         )}
 
         {state.status === 'error' && (

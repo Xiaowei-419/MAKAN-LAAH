@@ -1060,6 +1060,23 @@ code {
   font-weight: 700;
 }
 
+/* Shown while a request is slow, most likely a Render cold start. */
+.ml-cold-start-note {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: 1.25rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 12px;
+  background: rgba(13, 110, 84, 0.08);
+  border: 1px solid rgba(13, 110, 84, 0.25);
+}
+
+.ml-cold-start-note > i {
+  font-size: 1.3rem;
+  color: #0d6e54;
+}
+
 .ml-budget-status .ml-budget-detail {
   display: block;
   font-weight: 400;

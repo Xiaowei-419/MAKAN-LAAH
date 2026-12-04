@@ -34,6 +34,7 @@ describe('ResultsPage', () => {
   it('passes the active filters into each restaurant card link', () => {
     mockedSearch.mockReturnValue({
       state: { status: 'success', data: { results: [place], count: 1 } },
+      isSlowLoading: false,
       retry: vi.fn(),
     })
 
