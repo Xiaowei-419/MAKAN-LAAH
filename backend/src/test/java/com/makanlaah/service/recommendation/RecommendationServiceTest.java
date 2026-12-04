@@ -34,7 +34,7 @@ class RecommendationServiceTest {
 		assertEquals(80.0, result.ratingScore(), 0.001);
 		assertEquals(50.0, result.distanceScore(), 0.001);
 		assertReason(result, "Matches your malaysian restaurant search.");
-		assertReason(result, "Fits your moderate budget (Google price level 2).");
+		assertReason(result, "Possibly fits your moderate budget (Google price level 2 is a category, not a confirmed menu price — check the menu).");
 		assertReason(result, "Rated 4.0/5 from 100 reviews.");
 		assertReason(result, "750 m away in a straight line.");
 	}

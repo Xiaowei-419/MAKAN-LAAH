@@ -63,9 +63,8 @@ class DiscoveryServiceTest {
 		// Unknown price is filtered out (never guessed into a budget bucket) …
 		assertEquals(0, response.count());
 
-		// … and the details endpoint still reports PRICE_UNKNOWN honestly.
-		provider.detail = detailOf(null);
-		assertEquals("PRICE_UNKNOWN", service.details("ChIJ-1").budgetStatus());
+		// … and the mapper reports PRICE_UNKNOWN honestly for it.
+		assertEquals("PRICE_UNKNOWN", PlaceMapper.budgetStatus(null, 1));
 	}
 
 	@Test
@@ -77,9 +76,9 @@ class DiscoveryServiceTest {
 		DiscoveryResponse response = service.nearby(3.139, 101.6869, null, 1, null, false);
 
 		assertEquals(0, response.count());
-
-		provider.detail = detailOf(3);
-		assertEquals("ABOVE_BUDGET", service.details("ChIJ-1").budgetStatus());
+		assertEquals("ABOVE_BUDGET", PlaceMapper.budgetStatus(3, 1));
+		// At or below the budget level is only a possible fit, never confirmed.
+		assertEquals("POSSIBLY_FITS", PlaceMapper.budgetStatus(1, 1));
 	}
 
 	@Test

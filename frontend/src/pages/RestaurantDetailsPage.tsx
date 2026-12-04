@@ -8,6 +8,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useRecommendation } from '../hooks/useRecommendation'
 import { apiErrorCode, apiErrorStatus, friendlyApiError } from '../lib/apiError'
 import {
+  budgetStatusCopy,
   formatOpeningState,
   formatPriceLevel,
   formatRating,
@@ -232,6 +233,7 @@ export default function RestaurantDetailsPage() {
   const photoSrc = resolvePhotoUrl(details.photoUrl)
   const hasPhoto = Boolean(photoSrc) && failedPlaceId !== details.placeId
   const photoAttribution = details.photoAttributions?.find((item) => item.authorName) ?? null
+  const budgetCopy = budgetStatusCopy(details.budgetStatus)
   const mapsUrl =
     details.mapsUrl && details.mapsUrl.length > 0
       ? details.mapsUrl
@@ -310,6 +312,13 @@ export default function RestaurantDetailsPage() {
                     </span>
                   )}
                 </div>
+
+                {budgetCopy && (
+                  <p className={`ml-budget-status tone-${budgetCopy.tone}`}>
+                    <i className="bi bi-wallet2" aria-hidden="true"></i> {budgetCopy.label}
+                    <span className="ml-budget-detail"> {budgetCopy.detail}</span>
+                  </p>
+                )}
 
                 {details.address && (
                   <p className="ml-detail-address">

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  budgetStatusCopy,
   formatDistance,
   formatPriceLevel,
   formatRating,
@@ -74,6 +75,7 @@ export default function RestaurantCard({
   const photoSrc = resolvePhotoUrl(place.photoUrl)
   const hasPhoto = Boolean(photoSrc) && !imageFailed
   const attribution = place.photoAttributions?.find((item) => item.authorName) ?? null
+  const budgetCopy = budgetStatusCopy(place.budgetStatus)
   const detailsHref = buildDetailsHref(place, origin, budget, category, radiusMeters)
 
   return (
@@ -136,6 +138,12 @@ export default function RestaurantCard({
             </span>
           )}
         </div>
+
+        {budgetCopy && (
+          <p className={`ml-budget-status tone-${budgetCopy.tone}`} title={budgetCopy.detail}>
+            <i className="bi bi-wallet2" aria-hidden="true"></i> {budgetCopy.label}
+          </p>
+        )}
 
         {place.address && (
           <p className="ml-restaurant-address">

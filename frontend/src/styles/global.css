@@ -1053,6 +1053,36 @@ code {
   text-decoration: underline;
 }
 
+/* Honest budget suitability line: never a confirmed RM price. */
+.ml-budget-status {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.ml-budget-status .ml-budget-detail {
+  display: block;
+  font-weight: 400;
+  font-size: 0.72rem;
+  color: #6c757d;
+}
+
+.ml-budget-status.tone-success {
+  color: #0f7a3d;
+}
+
+.ml-budget-status.tone-info {
+  color: #0b6b8a;
+}
+
+.ml-budget-status.tone-muted {
+  color: #6c757d;
+}
+
+.ml-budget-status.tone-danger {
+  color: #b02a37;
+}
+
 .ml-restaurant-body {
   display: flex;
   flex: 1;

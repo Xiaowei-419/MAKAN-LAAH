@@ -10,6 +10,12 @@ export interface PhotoAttribution {
   photoUri?: string | null
 }
 
+/**
+ * Honest budget suitability from the backend. Google price levels are
+ * categories, so a match is at best POSSIBLY_FITS — never a confirmed RM price.
+ */
+export type BudgetStatus = 'FITS_BUDGET' | 'POSSIBLY_FITS' | 'PRICE_UNKNOWN' | 'ABOVE_BUDGET'
+
 export interface NearbyPlace {
   placeId: string
   name: string
@@ -22,6 +28,7 @@ export interface NearbyPlace {
   openNow?: boolean | null
   photoUrl?: string | null
   photoAttributions?: PhotoAttribution[] | null
+  budgetStatus?: BudgetStatus | null
   lat?: number | null
   lng?: number | null
   score?: number | null
