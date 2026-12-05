@@ -48,7 +48,7 @@ export const copy = {
   // Photo honesty
   photoDisclaimer:
     'Some restaurant photos may not be available in this demo because of limitations in our current Google Places API configuration. Restaurant information and available details are retrieved separately. Illustrative images may be used where actual restaurant photos are unavailable.',
-  photoIllustrative: 'Illustrative image — not an actual restaurant photo.',
+  photoIllustrative: 'For illustration only',
   photoUnavailable: 'Photo unavailable.',
 } as const
 

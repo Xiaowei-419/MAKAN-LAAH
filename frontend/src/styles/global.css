@@ -1053,6 +1053,24 @@ code {
   margin-top: 0.1rem;
 }
 
+/* Image-free placeholder: cuisine icon on brand colours, same size as photos. */
+.ml-image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  position: relative;
+  background: linear-gradient(135deg, var(--ml-green-50), var(--ml-cream));
+}
+
+.ml-image-placeholder .bi {
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  color: var(--ml-green-700);
+  opacity: 0.55;
+}
+
 /* Per-mode flavour line inside TransportComparison — muted, never a data field. */
 .ml-route-flavor {
   color: var(--ml-muted);

@@ -1,57 +1,85 @@
 import { useEffect, useState } from 'react'
-import MakanBuddy from './MakanBuddy'
 import { copy } from '../lib/copy'
 import { resolvePhotoUrl } from '../lib/format'
 
 /**
- * Fallback order (per spec):
- *   1. Real restaurant photo from an authorised source (the backend
- *      proxy URL — Google key stays server-side).
- *   2. Cuisine illustration from /assets/cuisine.
- *   3. General Malaysian food illustration.
- *   4. Makan Buddy branded placeholder.
+ * Fallback order:
+ *   1. Real restaurant photo from the backend proxy (Google key stays
+ *      server-side). Shown with the required Google attribution only.
+ *   2. Licensed stock food photograph matched to the place's cuisine
+ *      (Unsplash, see public/assets/photos/CREDITS.md). Two photos per
+ *      cuisine, varied per placeId so result grids do not look repetitive.
+ *      Always labelled "For illustration only" — never claimed to be the
+ *      actual restaurant.
+ *   3. Clean image-free placeholder with a cuisine icon in brand colours.
  *
- * A photo that fails to load (broken URL, expired Google photo reference)
- * falls through to the next tier instead of showing a broken-image icon.
- * Nothing is retried automatically: one attempt per tier, per mount.
- *
- * Honesty: only tier 1 is an actual photo of this restaurant. Every other
- * tier renders the disclaimer badge from `copy` so users never mistake an
- * illustration for a real photograph.
+ * A photo that fails to load falls through to the next tier instead of
+ * showing a broken-image icon. Nothing is retried automatically: one
+ * attempt per tier, per mount.
  */
 
-const CUISINE_IMAGES: Record<string, string> = {
-  malaysian_restaurant: '/assets/cuisine/nasi-lemak.svg',
-  chinese_restaurant: '/assets/cuisine/noodles.svg',
-  indian_restaurant: '/assets/cuisine/rice-dish.svg',
-  fast_food_restaurant: '/assets/cuisine/burger.svg',
-  breakfast_restaurant: '/assets/cuisine/rice-dish.svg',
-  seafood_restaurant: '/assets/cuisine/seafood.svg',
-  vegetarian_restaurant: '/assets/cuisine/rice-dish.svg',
-  dessert_shop: '/assets/cuisine/dessert.svg',
-  cafe: '/assets/cuisine/cafe.svg',
-  bakery: '/assets/cuisine/bakery.svg',
-  meal_takeaway: '/assets/cuisine/malaysian.svg',
-  restaurant: '/assets/cuisine/malaysian.svg',
+const CUISINE_PHOTOS: Record<string, string[]> = {
+  malaysian_restaurant: ['nasi-lemak-1', 'nasi-lemak-2'],
+  chinese_restaurant: ['noodles-1', 'noodles-2'],
+  indian_restaurant: ['rice-dish-1', 'rice-dish-2'],
+  fast_food_restaurant: ['burger-1', 'burger-2'],
+  breakfast_restaurant: ['nasi-lemak-2', 'streetfood-1'],
+  seafood_restaurant: ['seafood-1', 'seafood-2'],
+  vegetarian_restaurant: ['rice-dish-2', 'streetfood-2'],
+  dessert_shop: ['dessert-1', 'dessert-2'],
+  cafe: ['cafe-1', 'cafe-2'],
+  bakery: ['bakery-1', 'bakery-2'],
+  meal_takeaway: ['streetfood-1', 'streetfood-2'],
+  restaurant: ['malaysian-1', 'malaysian-2'],
 }
 
-const MALAYSIAN_IMAGE = '/assets/cuisine/malaysian.svg'
+/** Cuisine icon shown on the image-free placeholder tier. */
+const CUISINE_ICONS: Record<string, string> = {
+  malaysian_restaurant: 'bi-egg-fried',
+  chinese_restaurant: 'bi-cup-hot',
+  indian_restaurant: 'bi-cup-hot',
+  fast_food_restaurant: 'bi-cup-straw',
+  breakfast_restaurant: 'bi-egg-fried',
+  seafood_restaurant: 'bi-water',
+  vegetarian_restaurant: 'bi-flower1',
+  dessert_shop: 'bi-cake2',
+  cafe: 'bi-cup-hot',
+  bakery: 'bi-basket2',
+  meal_takeaway: 'bi-basket',
+  restaurant: 'bi-fork-knife',
+}
 
-/** Maps a Google place category to its cuisine illustration, if we have one. */
-export function cuisineImageFor(category?: string | null): string | null {
+/** Maps a Google place category to its stock-photo list, if we have one. */
+export function cuisinePhotosFor(category?: string | null): string[] {
   if (!category) {
+    return []
+  }
+  return CUISINE_PHOTOS[category.toLowerCase()] ?? []
+}
+
+/** Deterministic per-place variation so grids don't repeat the same photo. */
+function stockPhotoFor(category: string | null | undefined, seed?: string | null): string | null {
+  const photos = cuisinePhotosFor(category)
+  if (photos.length === 0) {
     return null
   }
-  return CUISINE_IMAGES[category.toLowerCase()] ?? null
+  const pick = seed && seed.length > 0
+    ? seed.charCodeAt(seed.length - 1) % photos.length
+    : 0
+  return `/assets/photos/${photos[pick]}.jpg`
 }
 
-type ImageTier = 'photo' | 'cuisine' | 'malaysian' | 'buddy'
+function cuisineIconFor(category: string | null | undefined): string {
+  return (category && CUISINE_ICONS[category.toLowerCase()]) || 'bi-fork-knife'
+}
 
 interface RestaurantImageProps {
   /** Photo URL from the API; usually a backend proxy path. */
   photoUrl?: string | null
   /** Google place category, e.g. 'malaysian_restaurant'. */
   category?: string | null
+  /** Stable per-place seed (placeId) for photo variation. */
+  seed?: string | null
   alt: string
   className?: string
 }
@@ -59,31 +87,26 @@ interface RestaurantImageProps {
 export default function RestaurantImage({
   photoUrl,
   category,
+  seed,
   alt,
   className,
 }: RestaurantImageProps) {
   const realPhoto = resolvePhotoUrl(photoUrl)
-  const [tier, setTier] = useState<ImageTier>(
-    realPhoto ? 'photo' : cuisineImageFor(category) ? 'cuisine' : 'malaysian',
+  const [tier, setTier] = useState<'photo' | 'stock' | 'placeholder'>(
+    realPhoto ? 'photo' : stockPhotoFor(category, seed) ? 'stock' : 'placeholder',
   )
 
   // Reset the tier if the props change (e.g. a card is reused for another place).
   useEffect(() => {
-    setTier(realPhoto ? 'photo' : cuisineImageFor(category) ? 'cuisine' : 'malaysian')
-  }, [realPhoto, category])
+    setTier(realPhoto ? 'photo' : stockPhotoFor(category, seed) ? 'stock' : 'placeholder')
+  }, [realPhoto, category, seed])
 
   function handleError() {
     setTier((current) => {
       if (current === 'photo') {
-        return cuisineImageFor(category) ? 'cuisine' : 'malaysian'
+        return stockPhotoFor(category, seed) ? 'stock' : 'placeholder'
       }
-      if (current === 'cuisine') {
-        return 'malaysian'
-      }
-      if (current === 'malaysian') {
-        return 'buddy'
-      }
-      return 'buddy'
+      return 'placeholder'
     })
   }
 
@@ -99,21 +122,17 @@ export default function RestaurantImage({
     )
   }
 
-  if (tier === 'cuisine' || tier === 'malaysian') {
-    const src = tier === 'cuisine' ? cuisineImageFor(category) : MALAYSIAN_IMAGE
-    // Cuisine art is an illustration, not a photo of THIS restaurant, so the
-    // alt text stays generic and honest.
+  if (tier === 'stock') {
     return (
       <span>
         <img
-          src={src ?? MALAYSIAN_IMAGE}
-          alt={`${category ? 'Illustration of ' + category.replace(/_/g, ' ') : 'Illustration of Malaysian food'}`}
+          src={stockPhotoFor(category, seed) ?? undefined}
+          alt={`${category ? category.replace(/_/g, ' ') : 'Food'} stock photo, for illustration only`}
           className={className}
           loading="lazy"
           onError={handleError}
         />
         <span className="ml-photo-note" role="note">
-          <i className="bi bi-info-circle me-1" aria-hidden="true"></i>
           {copy.photoIllustrative}
         </span>
       </span>
@@ -121,14 +140,11 @@ export default function RestaurantImage({
   }
 
   return (
-    <span>
-      <div className={`ml-image-buddy${className ? ` ${className}` : ''}`}>
-        <MakanBuddy mood="happy" size={110} label="Makan Buddy" />
-      </div>
+    <div className={`ml-image-placeholder${className ? ` ${className}` : ''}`}>
+      <i className={`bi ${cuisineIconFor(category)}`} aria-hidden="true"></i>
       <span className="ml-photo-note" role="note">
-        <i className="bi bi-info-circle me-1" aria-hidden="true"></i>
         {copy.photoUnavailable}
       </span>
-    </span>
+    </div>
   )
 }
