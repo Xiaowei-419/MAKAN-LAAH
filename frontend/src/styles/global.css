@@ -164,8 +164,8 @@ code {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(1100px 460px at 88% -10%, rgba(247, 181, 0, 0.3), transparent 62%),
-    linear-gradient(180deg, #f2fbf4 0%, var(--ml-cream) 72%);
+    radial-gradient(1100px 460px at 88% -10%, rgba(247, 181, 0, 0.16), transparent 62%),
+    linear-gradient(180deg, #f4f9f2 0%, var(--ml-cream) 72%);
   border-bottom: 1px solid var(--ml-border);
 }
 
@@ -191,7 +191,7 @@ code {
   height: 0.28em;
   border-radius: 2px;
   background: var(--ml-amber);
-  opacity: 0.5;
+  opacity: 0.35;
   z-index: -1;
 }
 
@@ -1035,6 +1035,46 @@ code {
   color: #fff;
   font-size: 0.68rem;
   font-weight: 600;
+}
+
+/* Honest note about demo photo availability, once per page near the images. */
+.ml-photo-disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0.75rem 0 0;
+  color: var(--ml-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.ml-photo-disclaimer .bi {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+}
+
+/* Per-mode flavour line inside TransportComparison — muted, never a data field. */
+.ml-route-flavor {
+  color: var(--ml-muted);
+}
+
+/* Developer-only diagnostics: collapsed by default, out of the marketing flow. */
+.ml-dev-diagnostics {
+  max-width: 34rem;
+  margin: 0 auto;
+  color: var(--ml-muted);
+  font-size: 0.85rem;
+}
+
+.ml-dev-diagnostics summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ml-muted);
+}
+
+.ml-dev-diagnostics[open] summary {
+  color: var(--ml-green-800);
+  margin-bottom: 0.25rem;
 }
 
 /* Google photo author credit, shown wherever a Google photo is displayed. */

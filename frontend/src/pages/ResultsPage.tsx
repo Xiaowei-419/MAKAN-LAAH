@@ -298,6 +298,11 @@ export default function ResultsPage() {
                   Restaurant data comes from Google Places through the MAKAN LAAH API.
                   Ratings, photos and hours are displayed only when the source provides them.
                 </p>
+
+                <p className="ml-photo-disclaimer">
+                  <i className="bi bi-info-circle me-1" aria-hidden="true"></i>
+                  {copy.photoDisclaimer}
+                </p>
               </>
             )}
           </>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import LazyMeter from './LazyMeter'
+import { copy } from '../lib/copy'
 import { formatDistance, formatDuration, formatScore } from '../lib/format'
 import { TRANSPORT_OPTIONS, transportOption } from '../lib/searchOptions'
 import type { RecommendationModeScore } from '../types/recommendation'
@@ -18,6 +19,13 @@ interface TransportComparisonProps {
 
 function modeLabel(mode: TransportMode): string {
   return transportOption(mode).label
+}
+
+/** Playful one-liner per mode — always shown beside the real duration, never instead of it. */
+function modeFlavor(mode: TransportMode): string {
+  if (mode === 'WALK') return copy.transportWalk
+  if (mode === 'DRIVE') return copy.transportDrive
+  return copy.transportTransit
 }
 
 export default function TransportComparison({
@@ -111,6 +119,7 @@ export default function TransportComparison({
                       <>
                         {distance && <span>{distance}</span>}
                         <LazyMeter durationSeconds={route?.durationSeconds} />
+                        <span className="ml-route-flavor">{modeFlavor(option.value)}</span>
                         {route?.summary && <span>{route.summary}</span>}
                         {finalScore && (
                           <span className="ml-route-score">
