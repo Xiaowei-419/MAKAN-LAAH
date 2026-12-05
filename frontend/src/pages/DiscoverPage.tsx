@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import LocationSearch from '../components/LocationSearch'
+import { useAuth } from '../hooks/useAuth'
+import { useUserPreferences } from '../hooks/useUserPreferences'
 import { copy } from '../lib/copy'
 import { numberParam } from '../lib/query'
 import {
@@ -57,8 +59,53 @@ export default function DiscoverPage() {
     parseTransportMode(searchParams.get('transport')),
   )
   const [error, setError] = useState<string | null>(null)
+  const [saveNotice, setSaveNotice] = useState<string | null>(null)
+  const { accessToken, user } = useAuth()
+  const { status: prefsStatus, loaded: prefsLoaded, error: prefsError, save, clearError } =
+    useUserPreferences(accessToken)
+  const hasQueryParams = searchParams.toString().length > 0
+  const appliedPrefsRef = useRef(false)
+
+  // Prefill saved preferences for signed-in users. URL params always win — a
+  // shared search link must not be silently rewritten by stored defaults.
+  useEffect(() => {
+    if (hasQueryParams || appliedPrefsRef.current || !prefsLoaded) {
+      return
+    }
+    appliedPrefsRef.current = true
+    if (prefsLoaded.maxRadiusM) {
+      setRadiusMeters(prefsLoaded.maxRadiusM)
+    }
+    if (prefsLoaded.defaultBudget) {
+      setBudget(prefsLoaded.defaultBudget)
+    }
+    if (prefsLoaded.preferredFoodTypes.length > 0) {
+      setCategory(prefsLoaded.preferredFoodTypes[0])
+    }
+    const mode = prefsLoaded.preferredModes[0]
+    if (mode === 'WALK' || mode === 'DRIVE' || mode === 'TRANSIT') {
+      setTransport(mode)
+    }
+  }, [hasQueryParams, prefsLoaded])
 
   const radiusLabel = RADIUS_OPTIONS.find((option) => option.value === radiusMeters)?.label ?? '1.5 km'
+
+  function currentFilters() {
+    return {
+      preferredFoodTypes: category ? [category] : [],
+      defaultBudget: budget,
+      maxRadiusM: radiusMeters,
+      preferredModes: [transport],
+    }
+  }
+
+  async function handleSavePreferences() {
+    const saved = await save(currentFilters())
+    if (saved) {
+      setSaveNotice('Filters saved. They will be pre-filled next time you sign in.')
+      clearError()
+    }
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -97,6 +144,7 @@ export default function DiscoverPage() {
     setOpenNow(false)
     setTransport('WALK')
     setError(null)
+    setSaveNotice(null)
   }
 
   return (
@@ -239,6 +287,36 @@ export default function DiscoverPage() {
               {error && (
                 <div className="alert alert-warning py-2 small mt-4 mb-0" role="alert">
                   {error}
+                </div>
+              )}
+
+              {user && (
+                <div className="mt-4">
+                  <div className="d-flex align-items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      className="btn btn-outline-dark"
+                      onClick={handleSavePreferences}
+                      disabled={prefsStatus === 'saving'}
+                    >
+                      <i className="bi bi-bookmarks me-2" aria-hidden="true"></i>
+                      {prefsStatus === 'saving' ? 'Saving…' : 'Save these filters'}
+                    </button>
+                    <span className="small text-muted">
+                      Signed in — your saved filters pre-fill this page.
+                    </span>
+                  </div>
+                  {saveNotice && (
+                    <p className="small text-success mt-2 mb-0" role="status">
+                      <i className="bi bi-check-circle me-1" aria-hidden="true"></i>
+                      {saveNotice}
+                    </p>
+                  )}
+                  {prefsError && (
+                    <div className="alert alert-danger py-2 small mt-2 mb-0" role="alert">
+                      {prefsError}
+                    </div>
+                  )}
                 </div>
               )}
 

@@ -141,10 +141,6 @@ export default function HomePage() {
                   ))}
                 </div>
               </div>
-
-              <div className="mt-3">
-                <HealthBadge />
-              </div>
             </div>
           </div>
         </div>
@@ -225,12 +221,26 @@ export default function HomePage() {
                 </ul>
                 <p className="small ml-transport-hint mb-0 mt-3">
                   <i className="bi bi-info-circle me-1" aria-hidden="true"></i>
-                  Route data comes from Google Routes through the Spring Boot backend. Keys
-                  never reach the browser.
+                  Route data comes from Google Routes through the MAKAN LAAH API. Keys never
+                  reach the browser.
                 </p>
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="ml-section">
+        <div className="container">
+          <details className="ml-dev-diagnostics">
+            <summary>
+              <i className="bi bi-terminal me-2" aria-hidden="true"></i>
+              Developer diagnostics
+            </summary>
+            <div className="mt-3">
+              <HealthBadge />
+            </div>
+          </details>
         </div>
       </section>
     </>

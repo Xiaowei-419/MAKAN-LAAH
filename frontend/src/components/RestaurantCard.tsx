@@ -94,7 +94,6 @@ export default function RestaurantCard({
         </div>
 
         {score !== null && <span className="ml-score-badge">{score}</span>}
-        {!hasPhoto && <span className="ml-photo-note">Illustration, not this restaurant</span>}
         {hasPhoto && attribution && (
           <span className="ml-photo-attribution">
             Photo:{' '}

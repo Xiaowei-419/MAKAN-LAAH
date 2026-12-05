@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import MakanBuddy from './MakanBuddy'
+import { copy } from '../lib/copy'
 import { resolvePhotoUrl } from '../lib/format'
 
 /**
@@ -13,6 +14,10 @@ import { resolvePhotoUrl } from '../lib/format'
  * A photo that fails to load (broken URL, expired Google photo reference)
  * falls through to the next tier instead of showing a broken-image icon.
  * Nothing is retried automatically: one attempt per tier, per mount.
+ *
+ * Honesty: only tier 1 is an actual photo of this restaurant. Every other
+ * tier renders the disclaimer badge from `copy` so users never mistake an
+ * illustration for a real photograph.
  */
 
 const CUISINE_IMAGES: Record<string, string> = {
@@ -40,6 +45,8 @@ export function cuisineImageFor(category?: string | null): string | null {
   return CUISINE_IMAGES[category.toLowerCase()] ?? null
 }
 
+type ImageTier = 'photo' | 'cuisine' | 'malaysian' | 'buddy'
+
 interface RestaurantImageProps {
   /** Photo URL from the API; usually a backend proxy path. */
   photoUrl?: string | null
@@ -56,7 +63,7 @@ export default function RestaurantImage({
   className,
 }: RestaurantImageProps) {
   const realPhoto = resolvePhotoUrl(photoUrl)
-  const [tier, setTier] = useState<'photo' | 'cuisine' | 'malaysian' | 'buddy'>(
+  const [tier, setTier] = useState<ImageTier>(
     realPhoto ? 'photo' : cuisineImageFor(category) ? 'cuisine' : 'malaysian',
   )
 
@@ -97,19 +104,31 @@ export default function RestaurantImage({
     // Cuisine art is an illustration, not a photo of THIS restaurant, so the
     // alt text stays generic and honest.
     return (
-      <img
-        src={src ?? MALAYSIAN_IMAGE}
-        alt={`${category ? 'Illustration of ' + category.replace(/_/g, ' ') : 'Illustration of Malaysian food'}`}
-        className={className}
-        loading="lazy"
-        onError={handleError}
-      />
+      <span>
+        <img
+          src={src ?? MALAYSIAN_IMAGE}
+          alt={`${category ? 'Illustration of ' + category.replace(/_/g, ' ') : 'Illustration of Malaysian food'}`}
+          className={className}
+          loading="lazy"
+          onError={handleError}
+        />
+        <span className="ml-photo-note" role="note">
+          <i className="bi bi-info-circle me-1" aria-hidden="true"></i>
+          {copy.photoIllustrative}
+        </span>
+      </span>
     )
   }
 
   return (
-    <div className={`ml-image-buddy${className ? ` ${className}` : ''}`}>
-      <MakanBuddy mood="happy" size={110} label="Makan Buddy" />
-    </div>
+    <span>
+      <div className={`ml-image-buddy${className ? ` ${className}` : ''}`}>
+        <MakanBuddy mood="happy" size={110} label="Makan Buddy" />
+      </div>
+      <span className="ml-photo-note" role="note">
+        <i className="bi bi-info-circle me-1" aria-hidden="true"></i>
+        {copy.photoUnavailable}
+      </span>
+    </span>
   )
 }

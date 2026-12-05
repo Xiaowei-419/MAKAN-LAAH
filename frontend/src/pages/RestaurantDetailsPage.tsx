@@ -288,9 +288,6 @@ export default function RestaurantDetailsPage() {
                   {score !== null && <span className="ml-score-badge">{score}</span>}
                 </div>
 
-                {!hasPhoto && (
-                  <span className="ml-photo-note">Illustration, not this restaurant</span>
-                )}
                 {hasPhoto && photoAttribution && (
                   <span className="ml-photo-attribution">
                     Photo:{' '}
@@ -304,6 +301,11 @@ export default function RestaurantDetailsPage() {
                   </span>
                 )}
               </div>
+
+              <p className="ml-photo-disclaimer">
+                <i className="bi bi-info-circle me-1" aria-hidden="true"></i>
+                {copy.photoDisclaimer}
+              </p>
 
               <div className="ml-detail-body">
                 {category && <p className="ml-restaurant-category mb-1">{category}</p>}
