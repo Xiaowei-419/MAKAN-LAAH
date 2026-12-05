@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSlowLoading } from './useSlowLoading'
 import { searchNearby, type NearbySearchParams } from '../services/placesService'
 import type { AsyncState } from '../types/async'
 import type { NearbySearchResponse } from '../types/place'
@@ -7,6 +8,8 @@ import type { NearbySearchResponse } from '../types/place'
 export function useNearbySearch(params: NearbySearchParams | null) {
   const [state, setState] = useState<AsyncState<NearbySearchResponse>>({ status: 'idle' })
   const [attempt, setAttempt] = useState(0)
+  const isLoading = params !== null && state.status === 'loading'
+  const isSlow = useSlowLoading(isLoading)
 
   const enabled = params !== null
   const lat = params?.lat ?? 0
@@ -53,6 +56,8 @@ export function useNearbySearch(params: NearbySearchParams | null) {
 
   return {
     state: enabled ? state : ({ status: 'idle' } as AsyncState<NearbySearchResponse>),
+    /** True while loading has exceeded a few seconds: likely a cold start. */
+    isSlowLoading: enabled && isSlow,
     retry: () => setAttempt((value) => value + 1),
   }
 }

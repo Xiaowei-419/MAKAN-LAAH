@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import PageLoader from '../components/PageLoader'
+import RestaurantImage from '../components/RestaurantImage'
 import SetupNotice from '../components/SetupNotice'
 import StatePanel from '../components/StatePanel'
 import TransportComparison from '../components/TransportComparison'
 import { useAuth } from '../hooks/useAuth'
 import { useRecommendation } from '../hooks/useRecommendation'
-import { apiErrorCode, apiErrorStatus, friendlyApiError } from '../lib/apiError'
+import { apiErrorCode, apiErrorStatus, friendlyApiError, isColdStartLike } from '../lib/apiError'
+import { copy } from '../lib/copy'
 import {
+  budgetStatusCopy,
   formatOpeningState,
   formatPriceLevel,
   formatRating,
@@ -41,7 +44,7 @@ export default function RestaurantDetailsPage() {
   const categoryFilter = parseCategoryType(searchParams.get('category'))
   const radiusMeters = parseRadiusMeters(searchParams.get('radiusMeters'))
 
-  const { state, retry } = useRecommendation(
+  const { state, retry, isSlowLoading } = useRecommendation(
     placeId ? { placeId, origin, budget, category: categoryFilter, radiusMeters } : null,
   )
   const data = state.status === 'success' ? state.data : null
@@ -53,7 +56,6 @@ export default function RestaurantDetailsPage() {
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const [failedPlaceId, setFailedPlaceId] = useState<string | null>(null)
 
   const loginHref = `/login?next=${encodeURIComponent(location.pathname + location.search)}`
 
@@ -131,7 +133,15 @@ export default function RestaurantDetailsPage() {
     return (
       <section className="ml-page">
         <div className="container">
-          <PageLoader label="Loading restaurant details…" />
+          <PageLoader
+            label={isSlowLoading ? copy.coldStart : copy.loading}
+          />
+          {isSlowLoading && (
+            <p className="text-center text-muted small mb-0" role="status" aria-live="polite">
+              The backend is starting up after some idle time. This can take up to a minute on
+              the free hosting tier — hang tight.
+            </p>
+          )}
         </div>
       </section>
     )
@@ -199,7 +209,11 @@ export default function RestaurantDetailsPage() {
               tone="error"
               icon="bi-exclamation-triangle"
               title="Could not load this restaurant"
-              message={friendlyApiError(state.error, 'Something went wrong.')}
+              message={
+                isColdStartLike(state.error)
+                  ? 'The backend may still be waking up from sleep (up to a minute on the free hosting tier) and was already retried once. Please try again in a moment.'
+                  : friendlyApiError(state.error, 'Something went wrong.')
+              }
               actions={
                 <>
                   <button type="button" className="btn ml-btn-primary" onClick={retry}>
@@ -228,7 +242,9 @@ export default function RestaurantDetailsPage() {
   const category = humanizeCategory(details.category)
   const openingState = formatOpeningState(details.openNow)
   const reasons = (recommendation?.reasons ?? details.reasons ?? []).filter(Boolean)
-  const hasPhoto = Boolean(details.photoUrl) && failedPlaceId !== details.placeId
+  const hasPhoto = Boolean(details.photoUrl)
+  const photoAttribution = details.photoAttributions?.find((item) => item.authorName) ?? null
+  const budgetCopy = budgetStatusCopy(details.budgetStatus)
   const mapsUrl =
     details.mapsUrl && details.mapsUrl.length > 0
       ? details.mapsUrl
@@ -253,10 +269,10 @@ export default function RestaurantDetailsPage() {
           <div className="col-lg-7">
             <article className="ml-detail-card">
               <div className="ml-detail-media">
-                <img
-                  src={hasPhoto ? (details.photoUrl as string) : '/images/food-placeholder.svg'}
-                  alt={hasPhoto ? `Food or storefront at ${details.name}` : ''}
-                  onError={() => setFailedPlaceId(details.placeId)}
+                <RestaurantImage
+                  photoUrl={details.photoUrl}
+                  category={details.category}
+                  alt={`Food or storefront at ${details.name}`}
                 />
 
                 <div className="ml-detail-media-badges">
@@ -272,7 +288,21 @@ export default function RestaurantDetailsPage() {
                   {score !== null && <span className="ml-score-badge">{score}</span>}
                 </div>
 
-                {!hasPhoto && <span className="ml-photo-note">No photo available</span>}
+                {!hasPhoto && (
+                  <span className="ml-photo-note">Illustration, not this restaurant</span>
+                )}
+                {hasPhoto && photoAttribution && (
+                  <span className="ml-photo-attribution">
+                    Photo:{' '}
+                    {photoAttribution.authorUrl ? (
+                      <a href={photoAttribution.authorUrl} target="_blank" rel="noreferrer">
+                        {photoAttribution.authorName}
+                      </a>
+                    ) : (
+                      photoAttribution.authorName
+                    )}
+                  </span>
+                )}
               </div>
 
               <div className="ml-detail-body">
@@ -294,6 +324,13 @@ export default function RestaurantDetailsPage() {
                     </span>
                   )}
                 </div>
+
+                {budgetCopy && (
+                  <p className={`ml-budget-status tone-${budgetCopy.tone}`}>
+                    <i className="bi bi-wallet2" aria-hidden="true"></i> {budgetCopy.label}
+                    <span className="ml-budget-detail"> {budgetCopy.detail}</span>
+                  </p>
+                )}
 
                 {details.address && (
                   <p className="ml-detail-address">
@@ -326,24 +363,24 @@ export default function RestaurantDetailsPage() {
                             className="spinner-border spinner-border-sm me-2"
                             aria-hidden="true"
                           ></span>
-                          Saving…
+                          Keeping…
                         </>
                       ) : saved ? (
                         <>
                           <i className="bi bi-bookmark-check-fill me-1" aria-hidden="true"></i>
-                          Saved
+                          Makan kept!
                         </>
                       ) : (
                         <>
                           <i className="bi bi-bookmark-plus me-1" aria-hidden="true"></i>
-                          Save restaurant
+                          {copy.save}
                         </>
                       )}
                     </button>
                   ) : (
                     <Link to={loginHref} className="btn btn-outline-dark">
                       <i className="bi bi-bookmark-plus me-1" aria-hidden="true"></i>
-                      Sign in to save
+                      Sign in to keep
                     </Link>
                   )}
                 </div>

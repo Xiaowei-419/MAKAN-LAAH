@@ -42,13 +42,15 @@ class PlaceRecommendationServiceTest {
 			List.of("WALK", "DRIVE", "TRANSIT")));
 
 		assertEquals("ChIJ-1", response.place().placeId());
-		assertEquals(0, response.place().distanceMeters());
-		assertEquals(96.0, response.place().score(), 0.001);
-		assertEquals(96.0, response.recommendation().foodMatchScore(), 0.001);
+		// 0.001 degrees offset: about 157 m straight line.
+		assertEquals(157, response.place().distanceMeters());
+		assertEquals(94.4, response.place().score(), 0.001);
+		assertEquals(94.4, response.recommendation().foodMatchScore(), 0.001);
 		assertEquals(100.0, response.recommendation().components().cuisine(), 0.001);
 		assertEquals(100.0, response.recommendation().components().budget(), 0.001);
 		assertEquals(80.0, response.recommendation().components().rating(), 0.001);
-		assertEquals(100.0, response.recommendation().components().distance(), 0.001);
+		// 157 m of a 1500 m radius: 89.5 distance component.
+		assertEquals(89.533, response.recommendation().components().distance(), 0.001);
 
 		assertEquals(3, response.routes().size());
 		assertEquals("WALK", response.routes().get(0).mode());
@@ -60,8 +62,8 @@ class PlaceRecommendationServiceTest {
 
 		Map<String, ModeScore> finalScores = byMode(response);
 		assertEquals(50.0, finalScores.get("WALK").accessibilityScore(), 0.001);
-		assertEquals(82.2, finalScores.get("WALK").finalScore(), 0.001);
-		assertEquals(82.2, finalScores.get("DRIVE").finalScore(), 0.001);
+		assertEquals(81.1, finalScores.get("WALK").finalScore(), 0.001);
+		assertEquals(81.1, finalScores.get("DRIVE").finalScore(), 0.001);
 		assertNull(finalScores.get("TRANSIT").finalScore());
 
 		assertTrue(response.recommendation().reasons().stream()
@@ -98,7 +100,7 @@ class PlaceRecommendationServiceTest {
 			preferences(2, List.of("malaysian_restaurant")),
 			List.of("WALK", "DRIVE", "TRANSIT")));
 
-		assertEquals(96.0, response.recommendation().foodMatchScore(), 0.001);
+		assertEquals(94.4, response.recommendation().foodMatchScore(), 0.001);
 		assertEquals(3, response.routes().size());
 		response.routes().forEach(route -> {
 			assertEquals(false, route.available());
@@ -152,6 +154,29 @@ class PlaceRecommendationServiceTest {
 	}
 
 	@Test
+	void beingAlreadyAtThePlaceSkipsRouteComputation() {
+		FakePlaceProvider places = new FakePlaceProvider(detail(2));
+		FakeRouteProvider routes = new FakeRouteProvider();
+		PlaceRecommendationService service = service(places, routes);
+
+		PlaceRecommendationResponse response = service.recommend(new RecommendationRequest(
+			"ChIJ-1",
+			new RecommendationRequest.Origin(LAT, LNG),
+			preferences(2, List.of("malaysian_restaurant")),
+			List.of("WALK", "DRIVE", "TRANSIT")));
+
+		assertEquals(3, response.routes().size());
+		response.routes().forEach(route -> {
+			assertEquals(false, route.available());
+			assertEquals("You are already at this place.", route.message());
+		});
+		// No provider calls were billed for a zero-journey request.
+		assertTrue(routes.calls.isEmpty());
+		assertTrue(response.recommendation().reasons().stream()
+			.anyMatch(reason -> reason.contains("already at this place")));
+	}
+
+	@Test
 	void unsupportedFoodTypeIsRejectedBeforeTheProvider() {
 		FakePlaceProvider places = new FakePlaceProvider(detail(2));
 		FakeRouteProvider routes = new FakeRouteProvider();
@@ -188,7 +213,8 @@ class PlaceRecommendationServiceTest {
 			RecommendationRequest.Preferences preferences, List<String> modes) {
 		return new RecommendationRequest(
 			"ChIJ-1",
-			new RecommendationRequest.Origin(LAT, LNG),
+			// A distinct origin so the same-point guard does not skip routing.
+			new RecommendationRequest.Origin(LAT + 0.001, LNG + 0.001),
 			preferences,
 			modes);
 	}
@@ -209,7 +235,7 @@ class PlaceRecommendationServiceTest {
 			"malaysian_restaurant", List.of("malaysian_restaurant", "restaurant"),
 			LAT, LNG, 4.0, 167, priceLevel, true,
 			"03-1234 5678", "https://example.test", "https://maps.google.com/?cid=1",
-			List.of("Monday: 10:00 AM - 10:00 PM"));
+			List.of("Monday: 10:00 AM - 10:00 PM"), null);
 	}
 
 	private static PlaceDetail detailWithoutCoordinates() {
@@ -217,7 +243,7 @@ class PlaceRecommendationServiceTest {
 			"malaysian_restaurant", List.of("malaysian_restaurant", "restaurant"),
 			null, null, 4.0, 167, 2, true,
 			"03-1234 5678", "https://example.test", "https://maps.google.com/?cid=1",
-			List.of("Monday: 10:00 AM - 10:00 PM"));
+			List.of("Monday: 10:00 AM - 10:00 PM"), null);
 	}
 
 	private static final class FakePlaceProvider implements PlaceProvider {
@@ -239,6 +265,12 @@ class PlaceRecommendationServiceTest {
 		public PlaceDetail placeDetails(String placeId) {
 			this.calls++;
 			return this.detail;
+		}
+
+		@Override
+		public org.springframework.http.ResponseEntity<byte[]> photoMedia(String photoName,
+				int maxWidthPx) {
+			return org.springframework.http.ResponseEntity.ok().body(new byte[] {1, 2, 3});
 		}
 
 	}

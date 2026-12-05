@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="t">
+  <title id="t">Illustration of desserts</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#faf3d3"/>
+      <stop offset="1" stop-color="#fde9db"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <g fill="none" stroke="#f0e4c0" stroke-width="2" opacity="0.8">
+    <circle cx="92" cy="76" r="38"/>
+    <circle cx="556" cy="326" r="50"/>
+  </g>
+  <ellipse cx="320" cy="344" rx="170" ry="32" fill="#e8dcc4" opacity="0.5"/>
+  <path d="M232 200 h150 l-16 120 a20 20 0 0 1 -20 18 h-78 a20 20 0 0 1 -20-18 Z" fill="#fffaf0" stroke="#c9a15a" stroke-width="4"/>
+  <path d="M240 210 h134 l-13 100 h-108 Z" fill="#d9705a"/>
+  <ellipse cx="307" cy="210" rx="67" ry="16" fill="#e88a72"/>
+  <g fill="#fffaf0">
+    <circle cx="282" cy="204" r="7"/>
+    <circle cx="316" cy="206" r="6"/>
+    <circle cx="340" cy="202" r="5"/>
+  </g>
+  <g>
+    <ellipse cx="450" cy="300" rx="42" ry="14" fill="#fffaf0" stroke="#c9a15a" stroke-width="3"/>
+    <path d="M410 300 q-8 -44 40 -52 q48 8 40 52 Z" fill="#eac94d" stroke="#c9a12a" stroke-width="3"/>
+    <circle cx="450" cy="244" r="10" fill="#b42318"/>
+  </g>
+  <g fill="#477a49" stroke="#36544a" stroke-width="2.5">
+    <circle cx="196" cy="300" r="8"/>
+    <circle cx="560" cy="302" r="8"/>
+  </g>
+</svg>

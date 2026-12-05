@@ -1,25 +1,29 @@
 :root {
   color-scheme: light;
-  --ml-green-950: #06281a;
-  --ml-green-800: #0b3d2a;
-  --ml-green-700: #0f5132;
-  --ml-amber: #f7b500;
-  --ml-amber-soft: #fff2c6;
-  --ml-cream: #fffaf0;
+  /* MAKAN LAAH! brand palette: warm cream, makan orange, sambal green, egg yellow. */
+  --ml-green-950: #2e3b2f;
+  --ml-green-800: #36544a;
+  --ml-green-700: #477a49;
+  --ml-amber: #f47b35;
+  --ml-amber-soft: #fde9db;
+  --ml-cream: #f5e9d2;
   --ml-surface: #ffffff;
-  --ml-ink: #15231b;
-  --ml-muted: #5a6a60;
-  --ml-border: #e6e0d2;
-  --ml-shadow: 0 18px 40px rgba(15, 81, 50, 0.1);
-  --ml-green-50: #f2fbf4;
-  --ml-green-100: #dff0e4;
-  --ml-green-600: #137a4a;
-  --ml-amber-600: #d99a00;
+  --ml-ink: #2b2320;
+  --ml-muted: #6d5f57;
+  --ml-border: #e8dcc4;
+  --ml-shadow: 0 18px 40px rgba(71, 122, 73, 0.14);
+  --ml-green-50: #f4f8ef;
+  --ml-green-100: #e3eedd;
+  --ml-green-600: #477a49;
+  --ml-amber-600: #d85f1e;
+  --ml-egg: #eac94d;
+  --ml-egg-soft: #faf3d3;
   --ml-danger: #b42318;
-  --ml-radius: 18px;
-  --ml-radius-sm: 12px;
-  --ml-font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
+  --ml-radius: 20px;
+  --ml-radius-sm: 14px;
+  --ml-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --ml-font-display: 'Nunito', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 html {
@@ -48,7 +52,7 @@ h6,
 .h4,
 .h5,
 .h6 {
-  font-family: var(--ml-font);
+  font-family: var(--ml-font-display);
 }
 
 .btn {
@@ -611,8 +615,10 @@ code {
 .ml-hero-art {
   display: block;
   width: 100%;
+  max-width: 220px;
+  margin: 0 auto;
   height: auto;
-  filter: drop-shadow(0 24px 46px rgba(15, 81, 50, 0.12));
+  filter: drop-shadow(0 24px 46px rgba(71, 122, 73, 0.18));
 }
 
 .ml-hero-badges {
@@ -1029,6 +1035,173 @@ code {
   color: #fff;
   font-size: 0.68rem;
   font-weight: 600;
+}
+
+/* Google photo author credit, shown wherever a Google photo is displayed. */
+.ml-photo-attribution {
+  position: absolute;
+  bottom: 0.7rem;
+  right: 0.7rem;
+  max-width: 60%;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(6, 40, 26, 0.72);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-photo-attribution a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* Honest budget suitability line: never a confirmed RM price. */
+.ml-budget-status {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Shown while a request is slow, most likely a Render cold start. */
+.ml-cold-start-note {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 14px;
+  background: var(--ml-egg-soft);
+  border: 1px solid var(--ml-border);
+}
+
+.ml-cold-start-note > svg {
+  flex-shrink: 0;
+}
+
+/* Mobile bottom navigation: thumb-friendly, sits above the footer. */
+.ml-bottom-nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 1040;
+  background: var(--ml-surface);
+  border-top: 1px solid var(--ml-border);
+  box-shadow: 0 -8px 24px rgba(43, 35, 32, 0.08);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.ml-bottom-nav-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0.55rem 0 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ml-muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.ml-bottom-nav-link i {
+  font-size: 1.15rem;
+}
+
+.ml-bottom-nav-link.is-active {
+  color: var(--ml-amber-600);
+}
+
+/* Makan Roulette: playful picker card. */
+.ml-roulette {
+  padding: 1.25rem;
+  border-radius: var(--ml-radius);
+  background: var(--ml-surface);
+  border: 2px dashed var(--ml-amber);
+}
+
+.ml-roulette-header {
+  display: flex;
+  gap: 0.85rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.ml-btn-roulette {
+  background: var(--ml-amber);
+  color: #fff;
+  font-family: var(--ml-font-display);
+  font-weight: 800;
+  border: none;
+  letter-spacing: 0.02em;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.ml-btn-roulette:hover:not(:disabled) {
+  background: var(--ml-amber-600);
+  color: #fff;
+}
+
+.ml-btn-roulette:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.ml-roulette-winner {
+  margin-top: 1rem;
+}
+
+/* Lazy Meter: playful label for a real route duration. */
+.ml-lazy-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--ml-egg-soft);
+  color: #7a5d12;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.ml-lazy-meter i {
+  color: var(--ml-amber);
+}
+
+/* Makan Buddy in empty states. */
+.ml-empty-buddy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ml-empty-buddy > svg {
+  margin-bottom: 0.25rem;
+}
+
+.ml-budget-status .ml-budget-detail {
+  display: block;
+  font-weight: 400;
+  font-size: 0.72rem;
+  color: #6c757d;
+}
+
+.ml-budget-status.tone-success {
+  color: #0f7a3d;
+}
+
+.ml-budget-status.tone-info {
+  color: #0b6b8a;
+}
+
+.ml-budget-status.tone-muted {
+  color: #6c757d;
+}
+
+.ml-budget-status.tone-danger {
+  color: #b02a37;
 }
 
 .ml-restaurant-body {
@@ -1712,4 +1885,15 @@ code {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Makan Buddy branded placeholder tier for restaurant images. */
+.ml-image-buddy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  background: linear-gradient(135deg, #f4f8ef, #faf3d3);
 }

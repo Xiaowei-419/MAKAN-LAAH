@@ -92,11 +92,26 @@ public class PlaceRecommendationService {
 		Map<TravelMode, Integer> durations = new LinkedHashMap<>();
 
 		if (request.origin() != null && detail.latitude() != null && detail.longitude() != null) {
-			for (TravelMode mode : modes) {
-				RouteComparisonResponse.RouteOption option = routeOption(
-					request.origin(), detail, mode, reasons);
-				routes.add(option);
-				durations.put(mode, option.available() ? option.durationSeconds() : null);
+			// Double.compare, not ==: these are boxed Doubles, and == would
+			// compare object identity instead of the coordinates.
+			boolean samePoint = Double.compare(request.origin().lat(), detail.latitude()) == 0
+				&& Double.compare(request.origin().lng(), detail.longitude()) == 0;
+			if (samePoint) {
+				reasons.add("You are already at this place, so no journey is needed.");
+				for (TravelMode mode : modes) {
+					routes.add(new RouteComparisonResponse.RouteOption(
+						mode.name(), false, null, null, null,
+						"You are already at this place."));
+					durations.put(mode, null);
+				}
+			}
+			else {
+				for (TravelMode mode : modes) {
+					RouteComparisonResponse.RouteOption option = routeOption(
+						request.origin(), detail, mode, reasons);
+					routes.add(option);
+					durations.put(mode, option.available() ? option.durationSeconds() : null);
+				}
 			}
 		}
 		else {
@@ -117,7 +132,7 @@ public class PlaceRecommendationService {
 				score.mode(), score.accessibilityScore(), score.finalScore()))
 			.toList();
 		PlaceDetailsResponse place = PlaceMapper.details(
-			detail, straightLineDistance, foodMatch.score(), reasons);
+			detail, straightLineDistance, foodMatch.score(), reasons, budget);
 
 		return new PlaceRecommendationResponse(
 			place,
@@ -141,16 +156,20 @@ public class PlaceRecommendationService {
 			RouteLeg leg = this.routeProvider.computeRoute(
 				origin.lat(), origin.lng(), detail.latitude(), detail.longitude(), mode);
 
-			if (leg == null || (leg.durationSeconds() == null && leg.distanceMeters() == null)) {
+			// A partially-populated leg is kept honest: only real values survive,
+			// and nonsense values never display as a zero-minute journey.
+			Integer duration = leg == null ? null : sane(leg.durationSeconds(), 0, 60 * 60 * 24);
+			Integer distance = leg == null ? null : sane(leg.distanceMeters(), 0, 1_000 * 1000);
+			if (leg == null || (duration == null && distance == null)) {
 				reasons.add("No " + label + " route found, so the " + label
 					+ " score is unavailable.");
 				return new RouteComparisonResponse.RouteOption(
 					mode.name(), false, null, null, null, noRouteMessage(mode));
 			}
 
-			reasons.add(formatDuration(leg.durationSeconds()) + " " + label + " route.");
+			reasons.add(formatDuration(duration) + " " + label + " route.");
 			return new RouteComparisonResponse.RouteOption(
-				mode.name(), true, leg.durationSeconds(), leg.distanceMeters(), null, null);
+				mode.name(), true, duration, distance, null, null);
 		}
 		catch (RouteProviderNotConfiguredException exception) {
 			reasons.add(label + " route data is not configured, so the " + label
@@ -166,6 +185,14 @@ public class PlaceRecommendationService {
 				mode.name(), false, null, null, null,
 				"The route provider is unavailable right now. Please try again.");
 		}
+	}
+
+	/** Clamps nonsense to null: a provider value outside sane bounds is dropped. */
+	private static Integer sane(Integer value, int min, int max) {
+		if (value == null || value < min || value > max) {
+			return null;
+		}
+		return value;
 	}
 
 	private static String noRouteMessage(TravelMode mode) {

@@ -2,23 +2,25 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import HealthBadge from '../components/HealthBadge'
 import LocationSearch from '../components/LocationSearch'
+import MakanBuddy from '../components/MakanBuddy'
+import { copy } from '../lib/copy'
 import type { SelectedLocation } from '../types/location'
 
 const steps = [
   {
     icon: 'bi-geo-alt',
-    title: 'Tell us where you are',
-    body: 'Use your current location or pick a Malaysian area. We search real nearby places, not a static demo list.',
+    title: 'Where you at?',
+    body: 'Use your current location or pick a Malaysian area. Real nearby places only — no demo list.',
   },
   {
     icon: 'bi-sliders',
-    title: 'Set your budget and taste',
-    body: 'Choose a food type, a price level and a radius that still feels walkable. Guest search needs no account.',
+    title: 'Craving and budget',
+    body: 'Pick a food type, price level and radius. No account needed to search.',
   },
   {
     icon: 'bi-signpost-split',
-    title: 'Compare the journey',
-    body: 'See walking, driving and public transport for the same place, then pick the makan that actually fits your day.',
+    title: 'How to get there',
+    body: 'Walking, driving and public transport side by side — then jom, go makan.',
   },
 ]
 
@@ -48,7 +50,7 @@ export default function HomePage() {
     event.preventDefault()
 
     if (!location) {
-      setFormError('Pick a suggested area or use your current location first.')
+      setFormError(copy.locationError)
       return
     }
 
@@ -74,17 +76,12 @@ export default function HomePage() {
               </span>
 
               <h1 className="fw-bold mb-3">
-                Find food.
+                {copy.homeTitle}
                 <br />
-                Compare journeys.
-                <br />
-                <span className="ml-highlight">Choose your makan.</span>
+                <span className="ml-highlight">{copy.homeSubtitle}</span>
               </h1>
 
-              <p className="lead ml-lead mb-4">
-                MAKAN LAAH! answers one real question: what can I eat near me, within my
-                budget, and how easy is it to get there by walking, car or public transport?
-              </p>
+              <p className="lead ml-lead mb-4">{copy.homeIntro}</p>
 
               <form className="ml-search-card" onSubmit={handleFindMakan} noValidate>
                 <LocationSearch
@@ -106,7 +103,7 @@ export default function HomePage() {
 
                 <button type="submit" className="btn ml-btn-primary btn-lg w-100">
                   <i className="bi bi-search me-2" aria-hidden="true"></i>
-                  Find Makan
+                  {copy.mainSearch}
                 </button>
 
                 <p className="ml-search-note mb-0">
@@ -133,11 +130,7 @@ export default function HomePage() {
 
             <div className="col-lg-6">
               <div className="ml-hero-visual">
-                <img
-                  src="/images/makan-hero.svg"
-                  alt="Illustration of a Malaysian rice dish on a plate with a location pin"
-                  className="ml-hero-art"
-                />
+                <MakanBuddy mood="happy" size={200} label="Makan Buddy, the happy mascot" className="ml-hero-art" />
 
                 <div className="ml-hero-badges" aria-label="Journey modes compared">
                   {transports.map((transport) => (
@@ -160,11 +153,10 @@ export default function HomePage() {
       <section id="how-it-works" className="ml-section">
         <div className="container">
           <div className="ml-section-heading">
-            <p className="ml-eyebrow mb-2">How MAKAN LAAH! works</p>
+            <p className="ml-eyebrow mb-2">How it works</p>
             <h2 className="h1 fw-bold mb-3">One decision, three answers.</h2>
             <p className="text-muted mb-0">
-              Discovery gives you the options. The journey layer tells you whether they are
-              actually worth the trip.
+              {copy.honestNote}
             </p>
           </div>
 
@@ -203,14 +195,13 @@ export default function HomePage() {
           <div className="row align-items-center g-4 g-lg-5">
             <div className="col-lg-6">
               <p className="ml-eyebrow mb-2">The journey layer</p>
-              <h2 className="h1 fw-bold mb-3">Same restaurant. Three ways to get there.</h2>
+              <h2 className="h1 fw-bold mb-3">Same makan. Three ways to get there.</h2>
               <p className="text-muted mb-4">
-                Most apps stop at “nearby”. MAKAN LAAH! shows the same trip by walking,
-                driving and public transport — and says clearly when a route is not
-                available.
+                Most apps stop at “nearby”. We show the same trip by walking, driving and
+                public transport — and say clearly when a route is not available.
               </p>
               <Link to="/discover" className="btn ml-btn-primary btn-lg px-4">
-                Start discovering
+                Jom, start discovering
                 <i className="bi bi-arrow-right ms-2" aria-hidden="true"></i>
               </Link>
             </div>

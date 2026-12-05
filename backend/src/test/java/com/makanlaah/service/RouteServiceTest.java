@@ -108,6 +108,61 @@ class RouteServiceTest {
 		assertTrue(provider.calls.isEmpty());
 	}
 
+	@Test
+	void sameOriginAndDestinationIsRejectedBeforeTheProvider() {
+		FakeProvider provider = new FakeProvider();
+		RouteService service = new RouteService(provider);
+
+		RouteCompareRequest samePoint = new RouteCompareRequest(
+			new RouteCompareRequest.Endpoint(3.139, 101.6869),
+			new RouteCompareRequest.Endpoint(3.139, 101.6869),
+			null);
+
+		ApiException exception = assertThrows(ApiException.class,
+			() -> service.compare(samePoint));
+
+		assertEquals(HttpStatus.BAD_REQUEST, exception.status());
+		assertTrue(provider.calls.isEmpty());
+	}
+
+	@Test
+	void nonsenseProviderValuesAreDroppedInsteadOfDisplayed() {
+		FakeProvider provider = new FakeProvider();
+		provider.legs.put(TravelMode.WALK, new RouteLeg(-5, 640));
+		provider.legs.put(TravelMode.DRIVE, new RouteLeg(300, null));
+		RouteService service = new RouteService(provider);
+
+		RouteComparisonResponse response = service.compare(request(null));
+
+		// Negative duration is dropped; the real distance keeps the mode honest
+		// but the row never shows a made-up time.
+		RouteComparisonResponse.RouteOption walk = response.modes().get(0);
+		assertTrue(walk.available());
+		assertNull(walk.durationSeconds());
+		assertEquals(640, walk.distanceMeters());
+
+		// A leg with only a duration is still a usable route.
+		RouteComparisonResponse.RouteOption drive = response.modes().get(1);
+		assertTrue(drive.available());
+		assertEquals(300, drive.durationSeconds());
+		assertNull(drive.distanceMeters());
+	}
+
+	@Test
+	void aLegWithOnlyNonsenseValuesIsUnavailable() {
+		FakeProvider provider = new FakeProvider();
+		provider.legs.put(TravelMode.TRANSIT, new RouteLeg(-5, -10));
+		RouteService service = new RouteService(provider);
+
+		RouteComparisonResponse response = service.compare(request(null));
+
+		RouteComparisonResponse.RouteOption transit = response.modes().get(2);
+		assertFalse(transit.available());
+		assertNull(transit.durationSeconds());
+		assertNull(transit.distanceMeters());
+		assertEquals("No transit route found.", transit.message());
+	}
+
 	private static RouteCompareRequest request(List<String> modes) {
 		return new RouteCompareRequest(
 			new RouteCompareRequest.Endpoint(3.139, 101.6869),

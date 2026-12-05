@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import LocationSearch from '../components/LocationSearch'
+import { copy } from '../lib/copy'
 import { numberParam } from '../lib/query'
 import {
   BUDGET_OPTIONS,
@@ -135,7 +136,7 @@ export default function DiscoverPage() {
               <div className="row g-3 mt-1">
                 <div className="col-sm-6">
                   <label className="form-label ml-field-label" htmlFor="discover-radius">
-                    Maximum radius
+                    How far can you go?
                   </label>
                   <select
                     id="discover-radius"
@@ -154,7 +155,7 @@ export default function DiscoverPage() {
 
                 <div className="col-sm-6">
                   <label className="form-label ml-field-label" htmlFor="discover-budget">
-                    Budget preference
+                    {copy.budget}
                   </label>
                   <select
                     id="discover-budget"
@@ -177,7 +178,7 @@ export default function DiscoverPage() {
 
                 <div className="col-sm-7">
                   <label className="form-label ml-field-label" htmlFor="discover-category">
-                    Food type or cuisine
+                    {copy.cuisine}
                   </label>
                   <select
                     id="discover-category"
@@ -214,7 +215,7 @@ export default function DiscoverPage() {
               </div>
 
               <fieldset className="ml-fieldset mt-4">
-                <legend className="ml-field-label mb-2">Preferred way to get there</legend>
+                <legend className="ml-field-label mb-2">{copy.transport}</legend>
                 <div className="ml-segmented" role="group" aria-label="Preferred transport">
                   {TRANSPORT_OPTIONS.map((option) => (
                     <button
@@ -244,7 +245,7 @@ export default function DiscoverPage() {
               <div className="ml-form-actions">
                 <button type="submit" className="btn ml-btn-primary btn-lg">
                   <i className="bi bi-search me-2" aria-hidden="true"></i>
-                  Search restaurants
+                  {copy.mainSearch}
                 </button>
                 <button type="button" className="btn btn-outline-dark btn-lg" onClick={handleReset}>
                   Clear filters

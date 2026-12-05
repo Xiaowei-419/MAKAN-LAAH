@@ -40,7 +40,7 @@ class DiscoveryControllerTest {
 			.thenReturn(List.of(new PlaceCandidate("ChIJ-1", "Example Nasi Kandar",
 				"1 Jalan Example", "malaysian_restaurant",
 				List.of("malaysian_restaurant", "restaurant"), 3.1395, 101.687,
-				4.6, 321, 1, true)));
+				4.6, 321, 1, true, null)));
 
 		this.mockMvc.perform(get("/api/v1/places/nearby")
 				.param("lat", "3.139")
@@ -55,7 +55,30 @@ class DiscoveryControllerTest {
 			.andExpect(jsonPath("$.results[0].distanceMeters").isNumber())
 			.andExpect(jsonPath("$.results[0].score").isNumber())
 			.andExpect(jsonPath("$.results[0].reasons").isArray())
-			.andExpect(jsonPath("$.results[0].photoUrl").value(Matchers.nullValue()));
+			.andExpect(jsonPath("$.results[0].photoUrl").value(Matchers.nullValue()))
+			.andExpect(jsonPath("$.results[0].photoAttributions").value(Matchers.empty()));
+	}
+
+	@Test
+	void nearbyReturnsPhotoProxyUrlAndAttributions() throws Exception {
+		when(this.placeProvider.searchNearby(anyDouble(), anyDouble(), anyInt(), anySet()))
+			.thenReturn(List.of(new PlaceCandidate("ChIJ-1", "Example Nasi Kandar",
+				"1 Jalan Example", "malaysian_restaurant",
+				List.of("malaysian_restaurant", "restaurant"), 3.1395, 101.687,
+				4.6, 321, 1, true,
+				new PlaceProvider.PlacePhoto("places/ChIJ-1/photos/AbCdEf-123",
+					List.of(new PlaceProvider.PhotoAttribution("A Photographer",
+						"https://maps.google.com/u/0/contrib/123", null))))));
+
+		this.mockMvc.perform(get("/api/v1/places/nearby")
+				.param("lat", "3.139")
+				.param("lng", "101.6869")
+				.param("radiusMeters", "1500"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.results[0].photoUrl")
+				.value("/api/v1/places/photo/places/ChIJ-1/photos/AbCdEf-123?maxWidthPx=640"))
+			.andExpect(jsonPath("$.results[0].photoAttributions[0].authorName")
+				.value("A Photographer"));
 	}
 
 	@Test
@@ -80,7 +103,7 @@ class DiscoveryControllerTest {
 				"malaysian_restaurant", List.of("malaysian_restaurant", "restaurant"),
 				3.1395, 101.687, 4.6, 321, 1, true,
 				"03-1234 5678", "https://example.test", "https://maps.google.com/?cid=1",
-				List.of("Monday: 10:00 AM - 10:00 PM")));
+				List.of("Monday: 10:00 AM - 10:00 PM"), null));
 
 		this.mockMvc.perform(get("/api/v1/places/ChIJ-1"))
 			.andExpect(status().isOk())

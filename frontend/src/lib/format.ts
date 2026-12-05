@@ -1,3 +1,6 @@
+import type { BudgetStatus } from '../types/place'
+import { API_BASE_URL } from './env'
+
 const PRICE_LEVEL_LABELS: Record<number, string> = {
   1: 'Inexpensive',
   2: 'Moderate',
@@ -80,6 +83,56 @@ export function formatOpeningState(openNow?: boolean | null): string | null {
     return null
   }
   return openNow ? 'Open now' : 'Closed now'
+}
+
+/**
+ * The backend returns photo URLs as paths on the API (`/api/v1/places/photo/…`)
+ * because the Google key must stay server-side. Prefix them with the API base
+ * URL so the browser loads the image from our backend, not from Google.
+ */
+export function resolvePhotoUrl(photoUrl?: string | null): string | null {
+  if (!photoUrl) {
+    return null
+  }
+  if (/^https?:\/\//i.test(photoUrl)) {
+    return photoUrl
+  }
+  return `${API_BASE_URL}${photoUrl.startsWith('/') ? '' : '/'}${photoUrl}`
+}
+
+/**
+ * Friendly copy for the honest budget statuses. These deliberately never
+ * claim a confirmed RM price: Google price levels are broad categories.
+ */
+export function budgetStatusCopy(status?: BudgetStatus | null): {
+  label: string
+  detail: string
+  tone: 'success' | 'info' | 'muted' | 'danger'
+} | null {
+  switch (status) {
+    case 'FITS_BUDGET':
+      return { label: 'Wallet approved!', detail: 'Verified prices fit your budget.', tone: 'success' }
+    case 'POSSIBLY_FITS':
+      return {
+        label: 'Maybe can, check the menu first.',
+        detail: 'The price category suggests it should be affordable, but no exact menu price is known.',
+        tone: 'info',
+      }
+    case 'PRICE_UNKNOWN':
+      return {
+        label: 'Price unknown. Don\u2019t blame us later.',
+        detail: 'No reliable price information for this place.',
+        tone: 'muted',
+      }
+    case 'ABOVE_BUDGET':
+      return {
+        label: 'Wallet says not today.',
+        detail: 'The price category is above your budget.',
+        tone: 'danger',
+      }
+    default:
+      return null
+  }
 }
 
 export function displayNameFromEmail(email?: string | null): string {

@@ -2,6 +2,7 @@ package com.makanlaah.client;
 
 import java.util.List;
 import java.util.Set;
+import org.springframework.http.ResponseEntity;
 
 /**
  * The place data the discovery service needs, independent of the provider.
@@ -22,6 +23,20 @@ public interface PlaceProvider {
 	/** Curated details for one place. */
 	PlaceDetail placeDetails(String placeId);
 
+	/**
+	 * Stream one place photo from the provider. Implementations use their API
+	 * key server-side and must not store the bytes.
+	 */
+	ResponseEntity<byte[]> photoMedia(String photoName, int maxWidthPx);
+
+	/** Author attribution for a photo, as required by Google's terms. */
+	record PhotoAttribution(String authorName, String authorUrl, String photoUri) {
+	}
+
+	/** The first usable photo of a place, with its required attributions. */
+	record PlacePhoto(String photoName, List<PhotoAttribution> authorAttributions) {
+	}
+
 	/** A nearby-search result with only the fields MAKAN LAAH displays. */
 	record PlaceCandidate(
 			String placeId,
@@ -34,7 +49,8 @@ public interface PlaceProvider {
 			Double rating,
 			Integer reviewCount,
 			Integer priceLevel,
-			Boolean openNow) {
+			Boolean openNow,
+			PlacePhoto photo) {
 	}
 
 	/** A details result. Distance and score are added by the service later. */
@@ -53,7 +69,8 @@ public interface PlaceProvider {
 			String phoneNumber,
 			String website,
 			String mapsUrl,
-			List<String> openingHours) {
+			List<String> openingHours,
+			PlacePhoto photo) {
 	}
 
 }

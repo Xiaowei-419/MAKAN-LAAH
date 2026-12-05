@@ -58,3 +58,4 @@ Thumbs.db
 # ── Misc ─────────────────────────────────────────────────────
 .eslintcache
 *.local
+nearby.json

@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  budgetStatusCopy,
   formatDistance,
   formatPriceLevel,
   formatRating,
@@ -8,6 +9,7 @@ import {
   formatScore,
   humanizeCategory,
 } from '../lib/format'
+import RestaurantImage from './RestaurantImage'
 import type { Coordinates } from '../types/location'
 import type { NearbyPlace } from '../types/place'
 
@@ -61,8 +63,6 @@ export default function RestaurantCard({
   category,
   radiusMeters,
 }: RestaurantCardProps) {
-  const [imageFailed, setImageFailed] = useState(false)
-
   const rating = formatRating(place.rating)
   const reviews = formatReviewCount(place.reviewCount)
   const distance = formatDistance(place.distanceMeters)
@@ -70,17 +70,18 @@ export default function RestaurantCard({
   const score = formatScore(place.score)
   const categoryName = humanizeCategory(place.category)
   const reasons = (place.reasons ?? []).filter(Boolean)
-  const hasPhoto = Boolean(place.photoUrl) && !imageFailed
+  const hasPhoto = Boolean(place.photoUrl)
+  const attribution = place.photoAttributions?.find((item) => item.authorName) ?? null
+  const budgetCopy = budgetStatusCopy(place.budgetStatus)
   const detailsHref = buildDetailsHref(place, origin, budget, category, radiusMeters)
 
   return (
     <article className="ml-restaurant-card h-100">
       <div className="ml-restaurant-media">
-        <img
-          src={hasPhoto ? (place.photoUrl as string) : '/images/food-placeholder.svg'}
-          alt={hasPhoto ? `Food or storefront at ${place.name}` : ''}
-          loading="lazy"
-          onError={() => setImageFailed(true)}
+        <RestaurantImage
+          photoUrl={place.photoUrl}
+          category={place.category}
+          alt={`Food or storefront at ${place.name}`}
         />
 
         <div className="ml-restaurant-media-top">
@@ -93,7 +94,19 @@ export default function RestaurantCard({
         </div>
 
         {score !== null && <span className="ml-score-badge">{score}</span>}
-        {!hasPhoto && <span className="ml-photo-note">No photo available</span>}
+        {!hasPhoto && <span className="ml-photo-note">Illustration, not this restaurant</span>}
+        {hasPhoto && attribution && (
+          <span className="ml-photo-attribution">
+            Photo:{' '}
+            {attribution.authorUrl ? (
+              <a href={attribution.authorUrl} target="_blank" rel="noreferrer">
+                {attribution.authorName}
+              </a>
+            ) : (
+              attribution.authorName
+            )}
+          </span>
+        )}
       </div>
 
       <div className="ml-restaurant-body">
@@ -121,6 +134,12 @@ export default function RestaurantCard({
             </span>
           )}
         </div>
+
+        {budgetCopy && (
+          <p className={`ml-budget-status tone-${budgetCopy.tone}`} title={budgetCopy.detail}>
+            <i className="bi bi-wallet2" aria-hidden="true"></i> {budgetCopy.label}
+          </p>
+        )}
 
         {place.address && (
           <p className="ml-restaurant-address">

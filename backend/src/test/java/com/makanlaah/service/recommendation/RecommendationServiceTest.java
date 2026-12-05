@@ -34,7 +34,7 @@ class RecommendationServiceTest {
 		assertEquals(80.0, result.ratingScore(), 0.001);
 		assertEquals(50.0, result.distanceScore(), 0.001);
 		assertReason(result, "Matches your malaysian restaurant search.");
-		assertReason(result, "Fits your moderate budget (Google price level 2).");
+		assertReason(result, "Possibly fits your moderate budget (Google price level 2 is a category, not a confirmed menu price — check the menu).");
 		assertReason(result, "Rated 4.0/5 from 100 reviews.");
 		assertReason(result, "750 m away in a straight line.");
 	}
@@ -143,6 +143,73 @@ class RecommendationServiceTest {
 		assertEquals(50.0, scores.get(2).accessibilityScore(), 0.001);
 		assertEquals(77.0, scores.get(2).finalScore(), 0.001);
 		assertFalse(scores.isEmpty());
+	}
+
+	@Test
+	void everyComponentScoreStaysWithinBounds() {
+		FoodMatch result = this.service.foodMatch(
+			new PlaceSignals("restaurant", List.of("restaurant"),
+				// 6.0 is out of Google's 0-5 range: rejected, not clamped up.
+				6.0, -50, 4, 0),
+			new Preferences(null, 4, 1));
+
+		assertNull(result.ratingScore());
+		// Zero straight-line distance scores a perfect distance component,
+		// still within 0-100.
+		assertEquals(100.0, result.distanceScore(), 0.001);
+		assertTrue(result.cuisineScore() == null || result.cuisineScore() <= 100.0);
+		assertTrue(result.budgetScore() == null || result.budgetScore() >= 0.0);
+	}
+
+	@Test
+	void outOfRangeRatingIsRejectedNotScored() {
+		FoodMatch result = this.service.foodMatch(
+			new PlaceSignals("restaurant", List.of("restaurant"), 5.7, 10, 2, 750),
+			new Preferences(null, 2, 1500));
+
+		assertNull(result.ratingScore());
+		assertReason(result, "Rating unavailable, so rating fit is not scored.");
+	}
+
+	@Test
+	void distanceBeyondTheRadiusScoresZeroNotNegative() {
+		FoodMatch result = this.service.foodMatch(
+			new PlaceSignals("restaurant", List.of("restaurant"), 4.0, 10, 2, 5000),
+			new Preferences(null, 2, 1500));
+
+		assertEquals(0.0, result.distanceScore(), 0.001);
+		assertReason(result, "Straight-line distance is outside your 1.5 km search radius.");
+	}
+
+	@Test
+	void broadCategoryCuisineScoresHalfNotFull() {
+		FoodMatch result = this.service.foodMatch(
+			// Provider only says "restaurant"; the user wants chinese_restaurant.
+			new PlaceSignals("restaurant", List.of("restaurant"), 4.0, 10, 2, 750),
+			new Preferences(List.of("chinese_restaurant"), 2, 1500));
+
+		assertEquals(50.0, result.cuisineScore(), 0.001);
+		assertReason(result, "Cuisine type is broad, so the exact cuisine is not confirmed.");
+	}
+
+	@Test
+	void broadRestaurantRequestMatchesAllRestaurantTypes() {
+		FoodMatch result = this.service.foodMatch(
+			new PlaceSignals("chinese_restaurant", List.of("chinese_restaurant"), 4.0, 10, 2, 750),
+			new Preferences(List.of("restaurant"), 2, 1500));
+
+		assertEquals(100.0, result.cuisineScore(), 0.001);
+		assertReason(result, "Matches your restaurant search.");
+	}
+
+	@Test
+	void unavailableTypesLeaveCuisineUnscored() {
+		FoodMatch result = this.service.foodMatch(
+			new PlaceSignals(null, null, 4.0, 10, 2, 750),
+			new Preferences(List.of("malaysian_restaurant"), 2, 1500));
+
+		assertNull(result.cuisineScore());
+		assertReason(result, "Cuisine type unavailable, so cuisine fit is not scored.");
 	}
 
 	private static void assertReason(FoodMatch result, String expected) {

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import LazyMeter from './LazyMeter'
 import { formatDistance, formatDuration, formatScore } from '../lib/format'
 import { TRANSPORT_OPTIONS, transportOption } from '../lib/searchOptions'
 import type { RecommendationModeScore } from '../types/recommendation'
@@ -109,6 +110,7 @@ export default function TransportComparison({
                     {available ? (
                       <>
                         {distance && <span>{distance}</span>}
+                        <LazyMeter durationSeconds={route?.durationSeconds} />
                         {route?.summary && <span>{route.summary}</span>}
                         {finalScore && (
                           <span className="ml-route-score">

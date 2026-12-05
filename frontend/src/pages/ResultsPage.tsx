@@ -1,11 +1,14 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import MakanBuddy from '../components/MakanBuddy'
+import MakanRoulette from '../components/MakanRoulette'
 import RestaurantCard from '../components/RestaurantCard'
 import RestaurantCardSkeleton from '../components/RestaurantCardSkeleton'
 import SetupNotice from '../components/SetupNotice'
 import StatePanel from '../components/StatePanel'
 import { useNearbySearch } from '../hooks/useNearbySearch'
-import { apiErrorCode, apiErrorStatus, friendlyApiError } from '../lib/apiError'
+import { apiErrorCode, apiErrorStatus, friendlyApiError, isColdStartLike } from '../lib/apiError'
+import { copy } from '../lib/copy'
 import { numberParam } from '../lib/query'
 import {
   RADIUS_OPTIONS,
@@ -66,13 +69,13 @@ function ErrorState({ error, editHref, onRetry }: ErrorStateProps) {
     )
   }
 
-  if (status === 0) {
+  if (status === 0 || isColdStartLike(error)) {
     return (
       <StatePanel
         tone="error"
         icon="bi-wifi-off"
-        title="Cannot reach the API"
-        message="The frontend could not reach the Spring Boot API. Start the backend, then try again."
+        title="Cannot reach the API yet"
+        message="The backend may still be waking up from sleep (this can take up to a minute on the free hosting tier). It was also retried automatically once. Please try again in a moment — your search filters are preserved."
         actions={
           <>
             <button type="button" className="btn ml-btn-primary" onClick={onRetry}>
@@ -130,7 +133,7 @@ export default function ResultsPage() {
     return { lat, lng, radiusMeters, budget, category, openNow, transport }
   }, [lat, lng, radiusMeters, budget, category, openNow, transport])
 
-  const { state, retry } = useNearbySearch(apiParams)
+  const { state, retry, isSlowLoading } = useNearbySearch(apiParams)
 
   const editParams = new URLSearchParams()
   if (lat !== null) editParams.set('lat', String(lat))
@@ -206,13 +209,24 @@ export default function ResultsPage() {
         )}
 
         {state.status === 'loading' && (
-          <div className="row g-4" aria-busy="true" aria-label="Loading nearby restaurants">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <div className="col-md-6 col-xl-4" key={index}>
-                <RestaurantCardSkeleton />
+          <>
+            {isSlowLoading && (
+              <div className="ml-cold-start-note" role="status" aria-live="polite">
+                <MakanBuddy mood="sleepy" size={64} label="" />
+                <span>
+                  <strong>{copy.coldStart}</strong>
+                  <span className="d-block small text-muted">{copy.coldStartDetail}</span>
+                </span>
               </div>
-            ))}
-          </div>
+            )}
+            <div className="row g-4" aria-busy="true" aria-label="Loading nearby restaurants">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <div className="col-md-6 col-xl-4" key={index}>
+                  <RestaurantCardSkeleton />
+                </div>
+              ))}
+            </div>
+          </>
         )}
 
         {state.status === 'error' && (
@@ -222,22 +236,25 @@ export default function ResultsPage() {
         {state.status === 'success' && (
           <>
             {state.data.results.length === 0 ? (
-              <StatePanel
-                tone="info"
-                icon="bi-egg-fried"
-                title="No restaurants found"
-                message="Nothing matched these filters. Try a wider radius, a different food type, or turn off open-now."
-                actions={
-                  <>
-                    <Link to={editHref} className="btn ml-btn-primary">
-                      Adjust search
-                    </Link>
-                    <Link to="/discover" className="btn btn-outline-dark">
-                      Start over
-                    </Link>
-                  </>
-                }
-              />
+              <div className="ml-empty-buddy">
+                <MakanBuddy mood="disappointed" size={110} label="Makan Buddy looks sad" />
+                <StatePanel
+                  tone="info"
+                  icon="bi-egg-fried"
+                  title={copy.noResults}
+                  message={copy.noResultsDetail}
+                  actions={
+                    <>
+                      <Link to={editHref} className="btn ml-btn-primary">
+                        Adjust search
+                      </Link>
+                      <Link to="/discover" className="btn btn-outline-dark">
+                        Start over
+                      </Link>
+                    </>
+                  }
+                />
+              </div>
             ) : (
               <>
                 <div className="ml-results-bar">
@@ -264,6 +281,16 @@ export default function ResultsPage() {
                       />
                     </div>
                   ))}
+                </div>
+
+                <div className="mt-4">
+                  <MakanRoulette
+                    results={state.data.results}
+                    origin={origin}
+                    budget={budget}
+                    category={category}
+                    radiusMeters={radiusMeters}
+                  />
                 </div>
 
                 <p className="ml-attribution mb-0">

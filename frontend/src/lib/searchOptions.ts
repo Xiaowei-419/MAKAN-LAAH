@@ -36,16 +36,17 @@ export const RADIUS_OPTIONS: RadiusOption[] = [
 export const DEFAULT_RADIUS_METERS = 1500
 
 /**
- * Google price levels 1–4. We deliberately do not translate these into exact
- * ringgit bands — the mapping is still an open question in the project brief,
- * and inventing a price would be misleading.
+ * Google price levels 1–4, used as budget *upper bounds*. We deliberately do
+ * not translate these into exact ringgit bands — a price level is a broad
+ * category, so results are only ever reported as "possibly fits", never as a
+ * confirmed RM price.
  */
 export const BUDGET_OPTIONS: BudgetOption[] = [
   { value: null, label: 'Any budget', hint: 'Show every price level' },
-  { value: 1, label: 'Inexpensive', hint: 'Google price level 1' },
-  { value: 2, label: 'Moderate', hint: 'Google price level 2' },
-  { value: 3, label: 'Expensive', hint: 'Google price level 3' },
-  { value: 4, label: 'Very expensive', hint: 'Google price level 4' },
+  { value: 1, label: 'Up to inexpensive', hint: 'Price level 1 and cheaper' },
+  { value: 2, label: 'Up to moderate', hint: 'Price level 2 and cheaper' },
+  { value: 3, label: 'Up to expensive', hint: 'Price level 3 and cheaper' },
+  { value: 4, label: 'Up to very expensive', hint: 'Price level 4 and cheaper' },
 ]
 
 /** Values map to Google Places (New) primary types the backend can request. */
