@@ -1,9 +1,7 @@
 package com.makanlaah.controller;
 
-import com.makanlaah.client.MapPreviewClient;
 import com.makanlaah.client.PlaceProvider;
 import com.makanlaah.dto.PlaceDetailsResponse;
-import com.makanlaah.exception.ResourceNotFoundException;
 import com.makanlaah.service.DiscoveryService;
 import java.time.Duration;
 import org.springframework.http.CacheControl;
@@ -17,8 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Public, curated place data. Raw Google payloads are never returned and the
- * Google API key never leaves the backend: photo bytes and map tiles are
- * streamed through this API instead of exposing Google URLs to the browser.
+ * Google API key never leaves the backend: photo bytes are streamed through
+ * this API instead of exposing Google media URLs to the browser.
  */
 @RestController
 @RequestMapping("/api/v1/places")
@@ -29,36 +27,15 @@ public class PlaceController {
 
 	private final DiscoveryService discoveryService;
 	private final PlaceProvider placeProvider;
-	private final MapPreviewClient mapPreviewClient;
 
-	public PlaceController(DiscoveryService discoveryService, PlaceProvider placeProvider,
-			MapPreviewClient mapPreviewClient) {
+	public PlaceController(DiscoveryService discoveryService, PlaceProvider placeProvider) {
 		this.discoveryService = discoveryService;
 		this.placeProvider = placeProvider;
-		this.mapPreviewClient = mapPreviewClient;
 	}
 
 	@GetMapping("/{placeId}")
 	public PlaceDetailsResponse details(@PathVariable String placeId) {
 		return this.discoveryService.details(placeId);
-	}
-
-	/**
-	 * Static map preview centered on the place's real coordinates, for cards
-	 * that have no Google photo. A map tile is location data, not a photograph
-	 * of the restaurant, so no photo attribution or label applies.
-	 */
-	@GetMapping("/{placeId}/map")
-	public ResponseEntity<byte[]> map(
-			@PathVariable String placeId,
-			@RequestParam(defaultValue = "400") int width,
-			@RequestParam(defaultValue = "250") int height) {
-
-		PlaceDetailsResponse place = this.discoveryService.details(placeId);
-		if (place.lat() == null || place.lng() == null) {
-			throw new ResourceNotFoundException("No coordinates for this place, so no map preview is possible.");
-		}
-		return withImageHeaders(this.mapPreviewClient.mapPreview(place.lat(), place.lng(), width, height));
 	}
 
 	/**

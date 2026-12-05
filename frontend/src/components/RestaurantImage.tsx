@@ -1,39 +1,41 @@
 import { useEffect, useState } from 'react'
-import { API_BASE_URL } from '../lib/env'
-import { resolvePhotoUrl } from '../lib/format'
+import { humanizeCategory, resolvePhotoUrl } from '../lib/format'
 
 /**
  * Fallback order:
  *   1. Real restaurant photo from the backend proxy (Google key stays
  *      server-side). Shown with the required Google attribution only.
- *   2. Static map preview of the place's real coordinates, served by the
- *      backend map endpoint. A map tile is location data, not a photograph,
- *      so it carries no photo label.
- *   3. Clean image-free placeholder with a cuisine icon in brand colours.
+ *   2. Cuisine visual panel: a clean, image-free panel in brand colours
+ *      with a cuisine icon and the real category label. Never pretends to
+ *      be a photograph, so it carries no photo label.
  *
- * A photo or tile that fails to load falls through to the next tier instead
- * of showing a broken-image icon. Nothing is retried automatically: one
- * attempt per tier, per mount.
+ * A photo that fails to load (broken URL, expired Google photo reference)
+ * falls straight through to the panel instead of showing a broken-image
+ * icon. Nothing is retried automatically: one attempt per tier, per mount.
  */
 
-/** Cuisine icon shown on the image-free placeholder tier. */
+/**
+ * Icon per Google place category. Categories with a data-driven icon
+ * (cafe/bakery/dessert/seafood) get one; everything else gets the generic
+ * utensils icon, and a missing category gets a map pin. The cuisine is
+ * never invented: the label shown is the category the provider returned.
+ */
 const CUISINE_ICONS: Record<string, string> = {
-  malaysian_restaurant: 'bi-egg-fried',
-  chinese_restaurant: 'bi-cup-hot',
-  indian_restaurant: 'bi-cup-hot',
-  fast_food_restaurant: 'bi-cup-straw',
-  breakfast_restaurant: 'bi-egg-fried',
-  seafood_restaurant: 'bi-water',
-  vegetarian_restaurant: 'bi-flower1',
-  dessert_shop: 'bi-cake2',
   cafe: 'bi-cup-hot',
+  coffee_shop: 'bi-cup-hot',
   bakery: 'bi-basket2',
-  meal_takeaway: 'bi-basket',
-  restaurant: 'bi-fork-knife',
+  dessert_shop: 'bi-cake2',
+  seafood_restaurant: 'bi-water',
 }
 
+const DEFAULT_ICON = 'bi-fork-knife'
+const UNKNOWN_ICON = 'bi-geo-alt'
+
 function cuisineIconFor(category: string | null | undefined): string {
-  return (category && CUISINE_ICONS[category.toLowerCase()]) || 'bi-fork-knife'
+  if (!category) {
+    return UNKNOWN_ICON
+  }
+  return CUISINE_ICONS[category.toLowerCase()] ?? DEFAULT_ICON
 }
 
 interface RestaurantImageProps {
@@ -41,8 +43,6 @@ interface RestaurantImageProps {
   photoUrl?: string | null
   /** Google place category, e.g. 'malaysian_restaurant'. */
   category?: string | null
-  /** Stable per-place seed (placeId) for the map preview URL. */
-  seed?: string | null
   alt: string
   className?: string
 }
@@ -50,27 +50,19 @@ interface RestaurantImageProps {
 export default function RestaurantImage({
   photoUrl,
   category,
-  seed,
   alt,
   className,
 }: RestaurantImageProps) {
   const realPhoto = resolvePhotoUrl(photoUrl)
-  const [tier, setTier] = useState<'photo' | 'map' | 'placeholder'>(
-    realPhoto ? 'photo' : seed ? 'map' : 'placeholder',
-  )
+  const [tier, setTier] = useState<'photo' | 'panel'>(realPhoto ? 'photo' : 'panel')
 
   // Reset the tier if the props change (e.g. a card is reused for another place).
   useEffect(() => {
-    setTier(realPhoto ? 'photo' : seed ? 'map' : 'placeholder')
-  }, [realPhoto, seed])
+    setTier(realPhoto ? 'photo' : 'panel')
+  }, [realPhoto])
 
   function handleError() {
-    setTier((current) => {
-      if (current === 'photo') {
-        return seed ? 'map' : 'placeholder'
-      }
-      return 'placeholder'
-    })
+    setTier('panel')
   }
 
   if (tier === 'photo') {
@@ -85,21 +77,12 @@ export default function RestaurantImage({
     )
   }
 
-  if (tier === 'map' && seed) {
-    return (
-      <img
-        src={`${API_BASE_URL}/api/v1/places/${encodeURIComponent(seed)}/map?width=400&height=250`}
-        alt={`Map location of ${alt}`}
-        className={className}
-        loading="lazy"
-        onError={handleError}
-      />
-    )
-  }
-
+  const label = humanizeCategory(category) ?? 'Location'
   return (
-    <div className={`ml-image-placeholder${className ? ` ${className}` : ''}`}>
+    <div className={`ml-cuisine-panel${className ? ` ${className}` : ''}`}>
+      <span className="ml-cuisine-panel-shape" aria-hidden="true"></span>
       <i className={`bi ${cuisineIconFor(category)}`} aria-hidden="true"></i>
+      <span className="ml-cuisine-panel-label">{label}</span>
     </div>
   )
 }

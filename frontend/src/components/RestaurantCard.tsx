@@ -81,7 +81,6 @@ export default function RestaurantCard({
         <RestaurantImage
           photoUrl={place.photoUrl}
           category={place.category}
-          seed={place.placeId}
           alt={`Food or storefront at ${place.name}`}
         />
 

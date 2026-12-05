@@ -272,7 +272,6 @@ export default function RestaurantDetailsPage() {
                 <RestaurantImage
                   photoUrl={details.photoUrl}
                   category={details.category}
-                  seed={details.placeId}
                   alt={`Food or storefront at ${details.name}`}
                 />
 

@@ -1053,22 +1053,51 @@ code {
   margin-top: 0.1rem;
 }
 
-/* Image-free placeholder: cuisine icon on brand colours, same size as photos. */
-.ml-image-placeholder {
+/* Cuisine visual panel: clean image-free fallback in brand colours.
+   Same footprint as a photo so card heights stay consistent. */
+.ml-cuisine-panel {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0.35rem;
   width: 100%;
   height: 100%;
   min-height: 100%;
   position: relative;
-  background: linear-gradient(135deg, var(--ml-green-50), var(--ml-cream));
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--ml-green-50) 0%, var(--ml-cream) 70%);
+  color: var(--ml-green-700);
 }
 
-.ml-image-placeholder .bi {
-  font-size: clamp(2rem, 6vw, 3.2rem);
-  color: var(--ml-green-700);
-  opacity: 0.55;
+.ml-cuisine-panel .bi {
+  font-size: clamp(1.9rem, 5vw, 2.8rem);
+  line-height: 1;
+}
+
+.ml-cuisine-panel-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ml-green-800);
+  max-width: 80%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Subtle background shape — one soft circle, nothing louder. */
+.ml-cuisine-panel-shape {
+  position: absolute;
+  width: 62%;
+  aspect-ratio: 1;
+  right: -14%;
+  bottom: -22%;
+  border-radius: 50%;
+  background: var(--ml-egg);
+  opacity: 0.35;
+  pointer-events: none;
 }
 
 /* Per-mode flavour line inside TransportComparison — muted, never a data field. */

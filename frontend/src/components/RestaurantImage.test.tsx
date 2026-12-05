@@ -10,46 +10,37 @@ describe('RestaurantImage', () => {
     expect(img.getAttribute('loading')).toBe('lazy')
   })
 
-  it('renders a map preview from the backend map endpoint when there is no photo', () => {
-    render(
-      <RestaurantImage photoUrl={null} seed="ChIJ-1" category="cafe" alt="At Example" />,
-    )
-    const img = screen.getByAltText(/map location of at example/i) as HTMLImageElement
-    expect(img.getAttribute('src')).toBe('http://localhost:8080/api/v1/places/ChIJ-1/map?width=400&height=250')
-    expect(img.getAttribute('loading')).toBe('lazy')
-  })
-
-  it('url-encodes the placeId in the map preview URL', () => {
-    render(
-      <RestaurantImage photoUrl={null} seed="ChIJ 1/2" alt="At Example" />,
-    )
-    const img = screen.getByAltText(/map location of at example/i) as HTMLImageElement
-    expect(img.getAttribute('src')).toBe(
-      'http://localhost:8080/api/v1/places/ChIJ%201%2F2/map?width=400&height=250',
-    )
-  })
-
-  it('falls back to the icon placeholder when no seed is available', () => {
+  it('renders the cuisine panel with the real category label when there is no photo', () => {
     const { container } = render(
-      <RestaurantImage photoUrl={null} category="martian_restaurant" alt="At Example" />,
+      <RestaurantImage photoUrl={null} category="malaysian_restaurant" alt="At Example" />,
     )
     expect(container.querySelectorAll('img').length).toBe(0)
-    expect(container.querySelector('.ml-image-placeholder')).not.toBeNull()
-    expect(container.querySelector('.ml-image-placeholder .bi')).not.toBeNull()
+    expect(container.querySelector('.ml-cuisine-panel')).not.toBeNull()
+    expect(screen.getByText('Malaysian Restaurant')).toBeInTheDocument()
+    // Generic utensils icon for malaysian (no dedicated icon).
+    expect(container.querySelector('.ml-cuisine-panel .bi-fork-knife')).not.toBeNull()
   })
 
-  it('uses a cuisine-specific icon on the placeholder', () => {
+  it('uses a dedicated icon for icon-friendly categories', () => {
     const { container } = render(
-      <RestaurantImage photoUrl={null} category="dessert_shop" alt="At Example" />,
+      <RestaurantImage photoUrl={null} category="cafe" alt="At Example" />,
     )
-    expect(container.querySelector('.ml-image-placeholder .bi-cake2')).not.toBeNull()
+    expect(container.querySelector('.ml-cuisine-panel .bi-cup-hot')).not.toBeNull()
+    expect(screen.getByText('Cafe')).toBeInTheDocument()
   })
 
-  it('drops to the map tier when the real photo fails to load', () => {
-    render(
+  it('shows the map-pin icon and Location label when the category is missing', () => {
+    const { container } = render(
+      <RestaurantImage photoUrl={null} category={null} alt="At Example" />,
+    )
+    expect(container.querySelector('.ml-cuisine-panel .bi-geo-alt')).not.toBeNull()
+    expect(screen.getByText('Location')).toBeInTheDocument()
+  })
+
+  it('falls back to the cuisine panel when the real photo fails to load', () => {
+    const { container } = render(
       <RestaurantImage
         photoUrl="https://broken.example/photo.jpg"
-        seed="ChIJ-9"
         category="fast_food_restaurant"
         alt="At Example"
       />,
@@ -57,26 +48,8 @@ describe('RestaurantImage', () => {
     const img = screen.getByAltText('At Example') as HTMLImageElement
     // Simulate the browser's error event for the broken URL.
     fireEvent(img, new Event('error'))
-    const fallback = screen.getByAltText(/map location of at example/i) as HTMLImageElement
-    expect(fallback.getAttribute('src')).toBe('http://localhost:8080/api/v1/places/ChIJ-9/map?width=400&height=250')
-  })
-
-  it('reaches the placeholder tier when the map tile also fails', () => {
-    const { container } = render(
-      <RestaurantImage
-        photoUrl="https://broken.example/photo.jpg"
-        seed="ChIJ-9"
-        category="chinese_restaurant"
-        alt="At Example"
-      />,
-    )
-    const photo = container.querySelector('img') as HTMLImageElement
-    fireEvent(photo, new Event('error'))
-    const map = container.querySelector('img') as HTMLImageElement
-    fireEvent(map, new Event('error'))
-
-    // After both image tiers fail, only the icon placeholder remains.
     expect(container.querySelectorAll('img').length).toBe(0)
-    expect(container.querySelector('.ml-image-placeholder')).not.toBeNull()
+    expect(container.querySelector('.ml-cuisine-panel')).not.toBeNull()
+    expect(screen.getByText('Fast Food Restaurant')).toBeInTheDocument()
   })
 })
