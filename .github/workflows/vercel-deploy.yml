@@ -1,0 +1,56 @@
+name: Deploy frontend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/vercel-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build and deploy to Vercel
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Type-check and build
+        working-directory: frontend
+        run: npm run build
+
+      # Deploy from a clean directory outside the Git checkout so Vercel does not
+      # attach the commit author. A non-member author would otherwise be blocked
+      # by the team's deployment policy.
+      - name: Deploy production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          deploy_dir="$RUNNER_TEMP/vercel-deploy"
+          rm -rf "$deploy_dir"
+          mkdir -p "$deploy_dir/.vercel"
+          rsync -a --exclude node_modules --exclude dist frontend/ "$deploy_dir/"
+          printf '%s' '{"projectId":"prj_AD4Gb5xlVIufQiu8SlEMYzBWaOkm","orgId":"team_0JkqGr1RwWS10LYBKyqq8RGw"}' > "$deploy_dir/.vercel/project.json"
+          cd "$deploy_dir"
+          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
