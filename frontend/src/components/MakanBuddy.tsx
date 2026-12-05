@@ -1,10 +1,10 @@
 /**
  * Makan Buddy — the MAKAN LAAH! mascot.
  *
- * A cheerful rice-ball character with a location-pin leaf, drawn inline so
- * there are no image requests and it scales crisply at any size. Four
- * expressions cover the app's states: happy, confused, sleepy and
- * disappointed. One consistent design, small and large.
+ * A cheerful white cat-chef: red chef's hat with a location pin, red scarf,
+ * pink cheeks. Drawn inline so there are no image requests and it scales
+ * crisply at any size. Four expressions cover the app's states: happy,
+ * confused, sleepy and disappointed. One consistent design, small and large.
  */
 
 export type MakanBuddyMood = 'happy' | 'confused' | 'sleepy' | 'disappointed'
@@ -17,26 +17,32 @@ interface MakanBuddyProps {
   className?: string
 }
 
-const FACE: Record<MakanBuddyMood, { eyes: string; mouth: string; brow: string }> = {
+const EARS_PATH = 'M22 40 q-6 -22 10 -26 q4 8 6 22 Z M58 40 q6 -22 -10 -26 q-4 8 -6 22 Z'
+
+const FACE: Record<MakanBuddyMood, { eyes: string; mouth: string; extra: string }> = {
   happy: {
-    eyes: 'M28 34 q3 -4 6 0 M46 34 q3 -4 6 0',
-    mouth: 'M33 44 q6 6 12 0',
-    brow: '',
+    // Closed happy arcs with a wink on the left.
+    eyes: 'M26 46 q4 -5 8 0 M46 46 q4 -5 8 0',
+    mouth: 'M32 58 q6 6 12 0',
+    extra: 'M26 46 q4 -5 8 0',
   },
   confused: {
-    eyes: 'M28 33 h6 M46 33 h6',
-    mouth: 'M34 46 q6 -2 10 1',
-    brow: 'M27 26 q3 -2 7 -1',
+    // Wide eyes with sparkle highlights and a wavy mouth.
+    eyes: 'M28 46 a4 4 0 1 0 0.1 0 M48 46 a4 4 0 1 0 0.1 0',
+    mouth: 'M34 58 q5 -3 9 1',
+    extra: 'M28 43 a1.5 1.5 0 1 0 0.1 0 M48 43 a1.5 1.5 0 1 0 0.1 0',
   },
   sleepy: {
-    eyes: 'M28 35 q3 3 6 0 M46 35 q3 3 6 0',
-    mouth: 'M36 45 q5 3 8 0',
-    brow: 'M32 46 q4 2 8 0',
+    // Eyes closed downward, small yawning mouth.
+    eyes: 'M26 46 q4 4 8 0 M46 46 q4 4 8 0',
+    mouth: 'M36 58 q4 4 6 0',
+    extra: 'M24 53 q3 2 6 1 M52 53 q-3 2 -6 1',
   },
   disappointed: {
-    eyes: 'M28 34 q3 2 6 0 M46 34 q3 2 6 0',
-    mouth: 'M34 48 q6 -6 12 0',
-    brow: 'M27 30 q4 2 7 1 M45 29 q3 1 7 -1',
+    // Downturned eyes and a sad mouth.
+    eyes: 'M26 44 q4 4 8 0 M46 44 q4 4 8 0',
+    mouth: 'M34 62 q6 -6 12 0',
+    extra: '',
   },
 }
 
@@ -56,37 +62,61 @@ export default function MakanBuddy({
       aria-label={label || undefined}
       className={className}
     >
-      {/* leaf-pin on top */}
-      <path
-        d="M40 4 q-10 2 -12 12 q8 6 15 2 q4 -6 -3 -14"
-        fill="#477A49"
-        stroke="#36544a"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      {/* rice-ball body */}
+      {/* ears */}
+      <path d={EARS_PATH} fill="#ffffff" stroke="#2b2320" strokeWidth="2" strokeLinejoin="round" />
+      <path d={EARS_PATH} fill="#f2c9c4" transform="scale(0.55) translate(18 16)" opacity="0.8" />
+
+      {/* head */}
       <ellipse
         cx="40"
-        cy="46"
-        rx="30"
-        ry="27"
-        fill="#F5E9D2"
+        cy="52"
+        rx="27"
+        ry="23"
+        fill="#ffffff"
         stroke="#2b2320"
         strokeWidth="2.5"
       />
-      {/* nori belt */}
-      <rect x="18" y="58" width="44" height="9" rx="4.5" fill="#2b2320" />
-      <circle cx="30" cy="62.5" r="1.6" fill="#EAC94D" />
-      <circle cx="40" cy="62.5" r="1.6" fill="#EAC94D" />
-      <circle cx="50" cy="62.5" r="1.6" fill="#EAC94D" />
+
+      {/* chef hat with location pin */}
+      <path
+        d="M20 30 q-2 -12 10 -13 q3 -8 10 -8 q7 0 10 8 q12 1 10 13 Z"
+        fill="#d9411e"
+        stroke="#2b2320"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <rect x="18" y="29" width="44" height="6" rx="3" fill="#ffffff" stroke="#2b2320" strokeWidth="2" />
+      {/* small location pin on the hat */}
+      <path
+        d="M40 10 a3.4 3.4 0 0 1 3.4 3.4 q0 2.4 -3.4 5.2 q-3.4 -2.8 -3.4 -5.2 A3.4 3.4 0 0 1 40 10 Z"
+        fill="#ffffff"
+      />
+      <circle cx="40" cy="13.4" r="1.3" fill="#d9411e" />
+
+      {/* scarf */}
+      <path
+        d="M16 72 q24 8 48 0 l-2 -6 q-22 7 -44 0 Z"
+        fill="#d9411e"
+        stroke="#2b2320"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+
       {/* cheeks */}
-      <ellipse cx="24" cy="42" rx="4" ry="2.6" fill="#F47B35" opacity="0.45" />
-      <ellipse cx="56" cy="42" rx="4" ry="2.6" fill="#F47B35" opacity="0.45" />
+      <ellipse cx="24" cy="56" rx="4.5" ry="3" fill="#f4a6a0" opacity="0.85" />
+      <ellipse cx="56" cy="56" rx="4.5" ry="3" fill="#f4a6a0" opacity="0.85" />
+
       {/* face */}
       <g stroke="#2b2320" strokeWidth="2.4" strokeLinecap="round" fill="none">
-        {face.brow && <path d={face.brow} />}
         <path d={face.eyes} />
         <path d={face.mouth} />
+        {face.extra && <path d={face.extra} strokeWidth="1.6" stroke="#5a4a44" />}
+      </g>
+
+      {/* whiskers */}
+      <g stroke="#8a7a72" strokeWidth="1.6" strokeLinecap="round">
+        <path d="M14 50 h6 M14 56 h6" />
+        <path d="M60 50 h6 M60 56 h6" />
       </g>
     </svg>
   )
