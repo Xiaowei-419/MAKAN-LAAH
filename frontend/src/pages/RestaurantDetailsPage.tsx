@@ -365,7 +365,7 @@ export default function RestaurantDetailsPage() {
                       ) : saved ? (
                         <>
                           <i className="bi bi-bookmark-check-fill me-1" aria-hidden="true"></i>
-                          Makan kept!
+                          Makan kept
                         </>
                       ) : (
                         <>

@@ -18,7 +18,7 @@ export const copy = {
   budget: 'How much can you spend?',
   transport: 'How are we going?',
   radius: 'How far can you go?',
-  mainSearch: 'FIND MY MAKAN!',
+  mainSearch: 'Find my makan!',
 
   // States
   loading: 'Finding your makan...',
@@ -31,9 +31,9 @@ export const copy = {
   locationError: "Couldn't find your location. Enter an area instead.",
 
   // Actions
-  save: 'Keep this makan!',
-  saved: 'Makan kept!',
-  roulette: 'PICK MY FOOD!',
+  save: 'Keep this makan',
+  saved: 'Makan kept',
+  roulette: 'Spin the roulette',
   rouletteAgain: 'Spin again',
 
   // Transport flavour — shown next to real durations, never instead of them.

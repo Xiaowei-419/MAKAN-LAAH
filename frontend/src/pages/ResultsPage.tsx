@@ -310,7 +310,7 @@ export default function ResultsPage() {
                   </p>
                   <span className="ml-data-note">
                     <i className="bi bi-shield-check me-1" aria-hidden="true"></i>
-                    Only available data is shown
+                    Only real data is shown
                   </span>
                 </div>
 
