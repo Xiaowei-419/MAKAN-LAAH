@@ -2125,3 +2125,29 @@ code {
   min-height: 100%;
   background: linear-gradient(135deg, #f4f8ef, #faf3d3);
 }
+
+/* Makan Buddy mascot: the reference artwork with mood decorations. */
+.ml-buddy {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+}
+
+.ml-buddy img {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+
+.ml-buddy-mood {
+  position: absolute;
+  top: -2px;
+  right: -6px;
+  font-size: 1.1rem;
+  color: var(--ml-amber-600);
+  filter: drop-shadow(0 1px 2px rgba(43, 35, 32, 0.25));
+}
