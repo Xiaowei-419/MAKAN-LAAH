@@ -45,16 +45,22 @@ describe('TransportComparison', () => {
     expect(screen.getByText('445 m')).toBeInTheDocument()
     expect(screen.getByText('9 min')).toBeInTheDocument()
     expect(screen.getByText('3.2 km')).toBeInTheDocument()
-    expect(screen.getByText(/Overall 90% match/)).toBeInTheDocument()
-    expect(screen.getByText(/Overall 91% match/)).toBeInTheDocument()
+    // Compact score chips: "90%" and "91%".
+    expect(screen.getByText('90% match')).toBeInTheDocument()
+    expect(screen.getByText('91% match')).toBeInTheDocument()
+    expect(screen.getAllByText(/walking|car|public transport/i)).toHaveLength(3)
   })
 
   it('marks an unavailable mode and never shows a fabricated score', () => {
     render(<TransportComparison routes={routes} finalScores={finalScores} />)
 
-    expect(screen.getByText('Unavailable')).toBeInTheDocument()
     expect(screen.getByText('No transit route found.')).toBeInTheDocument()
-    expect(screen.getAllByText(/Overall /)).toHaveLength(2)
+    // Only the two available modes get score chips.
+    expect(screen.getAllByText(/[%] match/)).toHaveLength(2)
+    const unavailableCard = screen
+      .getAllByText('Public transport')
+      .find((el) => el.closest('.ml-route-card.is-unavailable'))
+    expect(unavailableCard).toBeDefined()
   })
 
   it('explains why there are no routes yet', () => {

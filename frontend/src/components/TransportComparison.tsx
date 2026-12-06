@@ -1,6 +1,4 @@
 import type { ReactNode } from 'react'
-import LazyMeter from './LazyMeter'
-import { copy } from '../lib/copy'
 import { formatDistance, formatDuration, formatScore } from '../lib/format'
 import { TRANSPORT_OPTIONS, transportOption } from '../lib/searchOptions'
 import type { RecommendationModeScore } from '../types/recommendation'
@@ -19,13 +17,6 @@ interface TransportComparisonProps {
 
 function modeLabel(mode: TransportMode): string {
   return transportOption(mode).label
-}
-
-/** Playful one-liner per mode — always shown beside the real duration, never instead of it. */
-function modeFlavor(mode: TransportMode): string {
-  if (mode === 'WALK') return copy.transportWalk
-  if (mode === 'DRIVE') return copy.transportDrive
-  return copy.transportTransit
 }
 
 export default function TransportComparison({
@@ -89,7 +80,7 @@ export default function TransportComparison({
       )}
 
       {showRows && (
-        <ul className="list-unstyled mb-0">
+        <div className="ml-route-cards">
           {TRANSPORT_OPTIONS.map((option) => {
             const route = byMode.get(option.value)
             const available = route?.available === true
@@ -98,46 +89,38 @@ export default function TransportComparison({
             const finalScore = formatScore(scoreByMode.get(option.value)?.finalScore)
 
             return (
-              <li
+              <div
                 key={option.value}
-                className={`ml-route-row${available ? '' : ' is-unavailable'}`}
+                className={`ml-route-card${available ? '' : ' is-unavailable'}`}
               >
-                <span className="ml-route-icon" aria-hidden="true">
-                  <i className={`bi ${option.icon}`}></i>
-                </span>
-
-                <div className="flex-grow-1">
-                  <div className="ml-route-line">
-                    <span className="fw-semibold">{option.label}</span>
-                    <span className="ml-route-time">
-                      {available ? (duration ?? 'Time unavailable') : 'Unavailable'}
-                    </span>
-                  </div>
-
-                  <div className="ml-route-detail">
-                    {available ? (
-                      <>
-                        {distance && <span>{distance}</span>}
-                        <LazyMeter durationSeconds={route?.durationSeconds} mode={option.value} />
-                        <span className="ml-route-flavor">{modeFlavor(option.value)}</span>
-                        {route?.summary && <span>{route.summary}</span>}
-                        {finalScore && (
-                          <span className="ml-route-score">
-                            <i className="bi bi-stars" aria-hidden="true"></i>
-                            Overall {finalScore}
-                          </span>
-                        )}
-                        {!distance && !route?.summary && !finalScore && <span>Route found</span>}
-                      </>
-                    ) : (
-                      <span>{route?.message ?? `No ${modeLabel(option.value).toLowerCase()} route found.`}</span>
+                <p className="ml-route-card-mode mb-0">
+                  <i className={`bi ${option.icon}`} aria-hidden="true"></i>
+                  {option.label}
+                </p>
+                {available ? (
+                  <>
+                    <p className="ml-route-card-duration mb-0">
+                      {duration ?? 'Time unavailable'}
+                    </p>
+                    {finalScore && (
+                      <p className="ml-route-card-score mb-0">
+                        <i className="bi bi-stars" aria-hidden="true"></i>
+                        {finalScore}
+                      </p>
                     )}
-                  </div>
-                </div>
-              </li>
+                    <p className="ml-route-card-meta mb-0">
+                      {[distance, route?.summary].filter(Boolean).join(' · ') || 'Route found'}
+                    </p>
+                  </>
+                ) : (
+                  <p className="ml-route-card-unavailable mb-0">
+                    {route?.message ?? `No ${modeLabel(option.value).toLowerCase()} route found.`}
+                  </p>
+                )}
+              </div>
             )
           })}
-        </ul>
+        </div>
       )}
     </section>
   )

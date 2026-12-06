@@ -46,8 +46,7 @@ export const copy = {
     'We never invent a restaurant, rating or travel time. If Google data is unavailable, we say so.',
 
   // Photo honesty
-  photoDisclaimer:
-    'Some restaurant photos may not be available in this demo because of limitations in our current Google Places API configuration. Restaurant information and available details are retrieved separately. A cuisine panel is shown instead when a photo is unavailable.',
+  photoDisclaimer: "Some photos aren't available yet.",
 } as const
 
 /**

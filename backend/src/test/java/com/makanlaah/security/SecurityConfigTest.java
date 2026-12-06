@@ -10,7 +10,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+	// Keep this test offline: a locally configured backend/.env key must not
+	// turn the provider-endpoint checks into live Google calls.
+	"app.google.places.api-key=",
+	"app.google.routes.api-key=",
+})
 @AutoConfigureMockMvc
 class SecurityConfigTest {
 

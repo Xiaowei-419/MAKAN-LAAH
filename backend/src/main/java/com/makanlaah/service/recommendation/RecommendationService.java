@@ -122,10 +122,10 @@ public class RecommendationService {
 			score = round1(weighted / totalWeight);
 		}
 		else if (informativeCount > 0) {
-			reasons.add("Not enough real data to show a food-match score.");
+			reasons.add("Not enough real data yet");
 		}
 		else {
-			reasons.add("Not enough real data to score this place.");
+			reasons.add("Not enough real data yet");
 		}
 
 		return new FoodMatch(
@@ -193,7 +193,7 @@ public class RecommendationService {
 
 		List<String> requested = normalize(preferences.foodTypes());
 		if (requested.isEmpty()) {
-			reasons.add("No cuisine preference set.");
+			reasons.add("No cuisine preference set");
 			return Component.defaultMatch();
 		}
 
@@ -204,12 +204,12 @@ public class RecommendationService {
 		}
 
 		if (available.isEmpty()) {
-			reasons.add("Cuisine type unavailable, so cuisine fit is not scored.");
+			reasons.add("Cuisine unknown");
 			return Component.unknown();
 		}
 
 		if (requested.stream().anyMatch(available::contains)) {
-			reasons.add("Matches your " + cuisineLabel(requested) + " search.");
+			reasons.add(cuisineLabel(requested) + " food match");
 			return Component.informative(100.0);
 		}
 
@@ -217,54 +217,50 @@ public class RecommendationService {
 		if (requested.contains("restaurant")
 				&& available.stream().anyMatch(type -> type.equals("restaurant")
 					|| type.endsWith("_restaurant"))) {
-			reasons.add("Matches your restaurant search.");
+			reasons.add("Any restaurant match");
 			return Component.informative(100.0);
 		}
 
 		// A broad provider category cannot confirm a specific cuisine request.
 		if (available.contains("restaurant")
 				&& requested.stream().anyMatch(type -> type.endsWith("_restaurant"))) {
-			reasons.add("Cuisine type is broad, so the exact cuisine is not confirmed.");
+			reasons.add("Broad category match");
 			return Component.informative(50.0);
 		}
 
-		reasons.add("Cuisine type does not match your filter.");
+		reasons.add("Different cuisine");
 		return Component.informative(0.0);
 	}
 
 	private static Component budget(Integer priceLevel, Integer budget, List<String> reasons) {
 		if (budget == null) {
-			reasons.add("No budget preference set.");
+			reasons.add("No budget set");
 			return Component.defaultMatch();
 		}
 
 		if (priceLevel == null || priceLevel < 0) {
 			// Never claim a price fit when the provider did not report one.
-			reasons.add("Price unknown — budget fit is not scored.");
+			reasons.add("Price unknown");
 			return Component.unknown();
 		}
 
 		if (priceLevel == budget) {
-			reasons.add("Possibly fits your " + budgetLabel(budget)
-				+ " budget (Google price level " + priceLevel
-				+ " is a category, not a confirmed menu price — check the menu).");
+			reasons.add("Within your budget");
 			return Component.informative(100.0);
 		}
 
 		if (priceLevel < budget) {
-			reasons.add("Possibly fits — cheaper category than your " + budgetLabel(budget)
-				+ " budget (Google price level " + priceLevel + ").");
+			reasons.add("Under your budget");
 			return Component.informative(50.0);
 		}
 
-		reasons.add("Above your " + budgetLabel(budget) + " budget (Google price level "
-			+ priceLevel + ").");
+		reasons.add("Above your budget");
 		return Component.informative(0.0);
 	}
 
 	private static Component rating(Double rating, Integer reviewCount, List<String> reasons) {
 		if (rating == null || !Double.isFinite(rating) || rating < 0.0 || rating > 5.0) {
-			reasons.add("Rating unavailable, so rating fit is not scored.");
+			reasons.add("Rating unknown");
 			return Component.unknown();
 		}
 
@@ -281,7 +277,7 @@ public class RecommendationService {
 			List<String> reasons) {
 
 		if (distanceMeters == null || distanceMeters < 0) {
-			reasons.add("Distance unavailable, so distance fit is not scored.");
+			reasons.add("Distance unknown");
 			return Component.unknown();
 		}
 
@@ -290,11 +286,7 @@ public class RecommendationService {
 			: RecommendationWeights.DEFAULT_DISTANCE_TARGET_METERS;
 		double score = clamp(100.0 * (1.0 - (double) distanceMeters / target));
 
-		reasons.add(formatDistance(distanceMeters) + " away in a straight line.");
-		if (distanceMeters > target) {
-			reasons.add("Straight-line distance is outside your " + formatDistance(target)
-				+ " search radius.");
-		}
+		reasons.add(formatDistance(distanceMeters) + " away");
 		return Component.informative(score);
 	}
 

@@ -161,13 +161,12 @@ public class PlaceRecommendationService {
 			Integer duration = leg == null ? null : sane(leg.durationSeconds(), 0, 60 * 60 * 24);
 			Integer distance = leg == null ? null : sane(leg.distanceMeters(), 0, 1_000 * 1000);
 			if (leg == null || (duration == null && distance == null)) {
-				reasons.add("No " + label + " route found, so the " + label
-					+ " score is unavailable.");
+				reasons.add("No " + label + " route found");
 				return new RouteComparisonResponse.RouteOption(
 					mode.name(), false, null, null, null, noRouteMessage(mode));
 			}
 
-			reasons.add(formatDuration(duration) + " " + label + " route.");
+			reasons.add(formatDuration(duration) + " " + label);
 			return new RouteComparisonResponse.RouteOption(
 				mode.name(), true, duration, distance, null, null);
 		}

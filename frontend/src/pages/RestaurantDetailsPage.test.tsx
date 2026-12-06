@@ -90,7 +90,7 @@ describe('RestaurantDetailsPage', () => {
       screen.getByText('Matches your malaysian restaurant search.'),
     ).toBeInTheDocument()
     expect(screen.getByText('8 min walking route.')).toBeInTheDocument()
-    expect(screen.getByText(/Overall 90% match/)).toBeInTheDocument()
+    expect(screen.getByText('90% match')).toBeInTheDocument()
 
     expect(
       screen.getByRole('link', { name: /open in google maps/i }),

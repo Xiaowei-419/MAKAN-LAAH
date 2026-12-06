@@ -117,7 +117,7 @@ class DiscoveryServiceTest {
 
 		assertTrue(response.results().get(0).score() > response.results().get(1).score());
 		assertTrue(response.results().get(0).reasons().stream()
-			.anyMatch(reason -> reason.contains("straight line")));
+			.anyMatch(reason -> reason.contains("away")));
 	}
 
 	@Test

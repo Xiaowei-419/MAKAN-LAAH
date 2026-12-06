@@ -166,11 +166,8 @@ export default function RestaurantCard({
 
         <div className="ml-card-actions">
           <Link to={detailsHref} className="btn ml-btn-primary btn-sm">
+            <i className="bi bi-arrow-right-short me-1" aria-hidden="true"></i>
             View details
-          </Link>
-          <Link to={detailsHref} className="btn btn-outline-dark btn-sm">
-            <i className="bi bi-signpost-split me-1" aria-hidden="true"></i>
-            Compare journey
           </Link>
           {actions}
         </div>

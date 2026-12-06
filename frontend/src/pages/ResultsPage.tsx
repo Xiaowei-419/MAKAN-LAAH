@@ -338,16 +338,19 @@ export default function ResultsPage() {
                   />
                 </div>
 
-                <p className="ml-attribution mb-0">
-                  <i className="bi bi-google me-1" aria-hidden="true"></i>
-                  Restaurant data comes from Google Places through the MAKAN LAAH API.
-                  Ratings, photos and hours are displayed only when the source provides them.
-                </p>
-
-                <p className="ml-photo-disclaimer">
-                  <i className="bi bi-info-circle me-1" aria-hidden="true"></i>
-                  {copy.photoDisclaimer}
-                </p>
+                <details className="ml-how-it-works">
+                  <summary>
+                    <i className="bi bi-question-circle me-1" aria-hidden="true"></i>
+                    How recommendations work
+                  </summary>
+                  <ul className="mb-0 mt-2">
+                    <li>Travel times come from Google Routes through the MAKAN LAAH API.</li>
+                    <li>Each transport mode gets its own score.</li>
+                    <li>An unavailable route is shown as unavailable — never zero minutes.</li>
+                    <li>Food match and travel convenience are scored separately.</li>
+                    <li>Missing data is skipped safely; remaining weights are renormalised.</li>
+                  </ul>
+                </details>
               </>
             )}
           </>

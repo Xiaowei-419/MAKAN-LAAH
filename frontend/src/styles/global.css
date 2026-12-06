@@ -1504,17 +1504,18 @@ code {
 .ml-transport-comparison {
   padding: 1.35rem;
   border-radius: var(--ml-radius);
-  background: var(--ml-green-950);
+  background: var(--ml-cream);
+  border: 1px solid var(--ml-border);
   box-shadow: var(--ml-shadow);
-  color: #f7f4e8;
+  color: var(--ml-ink);
 }
 
 .ml-transport-comparison .ml-eyebrow {
-  color: var(--ml-amber);
+  color: var(--ml-amber-600);
 }
 
 .ml-transport-comparison .small {
-  color: rgba(247, 244, 232, 0.7);
+  color: var(--ml-muted);
 }
 
 .ml-transport-comparison .alert {
@@ -1527,80 +1528,84 @@ code {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--ml-amber);
+  background: var(--ml-green-700);
+  color: #fff;
   font-size: 1.1rem;
 }
 
-.ml-route-row {
-  display: flex;
-  gap: 0.85rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
-}
-
-.ml-route-row:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.ml-route-row.is-unavailable {
-  opacity: 0.75;
-}
-
-.ml-route-icon {
+/* One compact card per transport mode: dark text on light backgrounds,
+   mode colour only as an accent, unavailable visually distinct. */
+.ml-route-cards {
   display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--ml-amber);
+  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
 }
 
-.ml-route-row.is-unavailable .ml-route-icon {
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(247, 244, 232, 0.6);
+.ml-route-card {
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--ml-radius-sm);
+  background: var(--ml-surface);
+  border: 2px solid var(--ml-green-100);
+  color: var(--ml-ink);
 }
 
-.ml-route-line {
+.ml-route-card-mode {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.ml-route-time {
-  color: var(--ml-amber);
-  font-size: 0.9rem;
+  align-items: center;
+  gap: 0.4rem;
   font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--ml-green-800);
 }
 
-.ml-route-row.is-unavailable .ml-route-time {
-  color: rgba(247, 244, 232, 0.65);
-  font-weight: 600;
+.ml-route-card-mode .bi {
+  color: var(--ml-amber-600);
 }
 
-.ml-route-detail {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.75rem;
-  margin-top: 0.15rem;
-  color: rgba(247, 244, 232, 0.68);
-  font-size: 0.78rem;
+.ml-route-card-duration {
+  font-family: var(--ml-font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ml-green-950);
+  line-height: 1.15;
 }
 
-.ml-route-score {
+.ml-route-card-score {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  color: var(--ml-amber);
-  font-weight: 700;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--ml-egg);
+  color: var(--ml-green-950);
+  font-weight: 800;
+  font-size: 0.78rem;
 }
 
-.ml-route-score .bi {
-  font-size: 0.72rem;
+.ml-route-card-meta {
+  color: var(--ml-muted);
+  font-size: 0.75rem;
+}
+
+.ml-route-card.is-unavailable {
+  border-style: dashed;
+  border-color: var(--ml-border);
+  background: var(--ml-green-50);
+}
+
+.ml-route-card.is-unavailable .ml-route-card-mode {
+  color: var(--ml-muted);
+}
+
+.ml-route-card.is-unavailable .ml-route-card-mode .bi {
+  color: var(--ml-muted);
+}
+
+.ml-route-card-unavailable {
+  color: var(--ml-muted);
+  font-size: 0.8rem;
+  font-style: italic;
 }
 
 .ml-route-loading {
@@ -1608,15 +1613,15 @@ code {
   align-items: center;
   gap: 0.6rem;
   padding: 0.75rem 0;
-  color: rgba(247, 244, 232, 0.8);
+  color: var(--ml-muted);
   font-size: 0.9rem;
 }
 
 .ml-route-pending {
   padding: 0.85rem 1rem;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.07);
-  color: rgba(247, 244, 232, 0.8);
+  background: var(--ml-green-50);
+  color: var(--ml-muted);
   font-size: 0.85rem;
 }
 

@@ -67,7 +67,7 @@ class PlaceRecommendationServiceTest {
 		assertNull(finalScores.get("TRANSIT").finalScore());
 
 		assertTrue(response.recommendation().reasons().stream()
-			.anyMatch(reason -> reason.contains("15 min walking route")));
+			.anyMatch(reason -> reason.contains("15 min walking")));
 		assertTrue(response.recommendation().reasons().stream()
 			.anyMatch(reason -> reason.contains("No transit route found")));
 	}
