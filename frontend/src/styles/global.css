@@ -2196,8 +2196,8 @@ code {
   .ml-hero-grid {
     flex-direction: row;
     align-items: center;
-    gap: 3rem;
-    justify-content: center;
+    gap: 4rem;
+    justify-content: flex-start;
   }
 
   .ml-hero-copy {

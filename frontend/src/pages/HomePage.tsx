@@ -131,7 +131,7 @@ export default function HomePage() {
             <div className="ml-hero-figure" aria-hidden="false">
               <MakanBuddy
                 mood="happy"
-                size={340}
+                size={430}
                 label="Makan Buddy, the happy mascot"
                 className="ml-hero-art"
               />
