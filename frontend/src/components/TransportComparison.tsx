@@ -118,7 +118,7 @@ export default function TransportComparison({
                     {available ? (
                       <>
                         {distance && <span>{distance}</span>}
-                        <LazyMeter durationSeconds={route?.durationSeconds} />
+                        <LazyMeter durationSeconds={route?.durationSeconds} mode={option.value} />
                         <span className="ml-route-flavor">{modeFlavor(option.value)}</span>
                         {route?.summary && <span>{route.summary}</span>}
                         {finalScore && (

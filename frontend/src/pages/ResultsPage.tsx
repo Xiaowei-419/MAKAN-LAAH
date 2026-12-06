@@ -1,14 +1,18 @@
-import { useMemo } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import CravingDecoder from '../components/CravingDecoder'
 import MakanBuddy from '../components/MakanBuddy'
 import MakanRoulette from '../components/MakanRoulette'
 import RestaurantCard from '../components/RestaurantCard'
 import RestaurantCardSkeleton from '../components/RestaurantCardSkeleton'
 import SetupNotice from '../components/SetupNotice'
 import StatePanel from '../components/StatePanel'
+import StudentBudgetMode from '../components/StudentBudgetMode'
 import { useNearbySearch } from '../hooks/useNearbySearch'
 import { apiErrorCode, apiErrorStatus, friendlyApiError, isColdStartLike } from '../lib/apiError'
 import { copy } from '../lib/copy'
+import { cravingHasCategoryData, sortByCraving, type CravingId } from '../lib/craving'
+import { sortByStudentBudget, studentBudgetStatus } from '../lib/studentBudget'
 import { numberParam } from '../lib/query'
 import {
   RADIUS_OPTIONS,
@@ -135,6 +139,42 @@ export default function ResultsPage() {
 
   const { state, retry, isSlowLoading } = useNearbySearch(apiParams)
 
+  // Craving Decoder + Student Budget Mode are frontend-only reordering of
+  // the existing results — no extra API calls.
+  const [craving, setCraving] = useState<CravingId | null>(null)
+  const [studentBudgetActive, setStudentBudgetActive] = useState(false)
+  const [studentBudgetRm, setStudentBudgetRm] = useState(10)
+  const [hideUnknownPrices, setHideUnknownPrices] = useState(false)
+  // "Surprise me" scrolls to the existing Makan Roulette — same random
+  // system, no duplicate picker.
+  const rouletteSectionRef = useRef<HTMLDivElement | null>(null)
+
+  function handleCravingSelect(next: CravingId | null) {
+    setCraving(next)
+    if (next === 'surprise') {
+      rouletteSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
+  const results = state.status === 'success' ? state.data.results : []
+  const cravingInsufficient = craving !== null && !cravingHasCategoryData(results, craving)
+
+  const visibleResults = useMemo(() => {
+    let ordered = results
+    if (craving !== null && craving !== 'surprise') {
+      ordered = sortByCraving(ordered, craving)
+    }
+    if (studentBudgetActive) {
+      ordered = sortByStudentBudget(ordered, studentBudgetRm)
+      if (hideUnknownPrices) {
+        ordered = ordered.filter(
+          (place) => studentBudgetStatus(place, studentBudgetRm) !== 'PRICE_UNKNOWN',
+        )
+      }
+    }
+    return ordered
+  }, [results, craving, studentBudgetActive, studentBudgetRm, hideUnknownPrices])
+
   const editParams = new URLSearchParams()
   if (lat !== null) editParams.set('lat', String(lat))
   if (lng !== null) editParams.set('lng', String(lng))
@@ -257,10 +297,32 @@ export default function ResultsPage() {
               </div>
             ) : (
               <>
+                <div className="ml-results-tools">
+                  <CravingDecoder
+                    selected={craving}
+                    onSelect={handleCravingSelect}
+                    insufficientData={cravingInsufficient}
+                  />
+                  <StudentBudgetMode
+                    active={studentBudgetActive}
+                    rm={studentBudgetRm}
+                    hideUnknown={hideUnknownPrices}
+                    onToggle={setStudentBudgetActive}
+                    onSelect={setStudentBudgetRm}
+                    onHideUnknown={setHideUnknownPrices}
+                  />
+                </div>
+
                 <div className="ml-results-bar">
                   <p className="mb-0 small text-muted">
-                    <strong>{state.data.results.length}</strong>{' '}
-                    {state.data.results.length === 1 ? 'place' : 'places'} found
+                    <strong>{visibleResults.length}</strong>{' '}
+                    {visibleResults.length === 1 ? 'place' : 'places'} found
+                    {visibleResults.length !== state.data.results.length && (
+                      <span className="text-muted">
+                        {' '}
+                        of {state.data.results.length}
+                      </span>
+                    )}
                   </p>
                   <span className="ml-data-note">
                     <i className="bi bi-shield-check me-1" aria-hidden="true"></i>
@@ -269,7 +331,7 @@ export default function ResultsPage() {
                 </div>
 
                 <div className="row g-4">
-                  {state.data.results.map((place, index) => (
+                  {visibleResults.map((place, index) => (
                     <div className="col-md-6 col-xl-4" key={place.placeId}>
                       <RestaurantCard
                         place={place}
@@ -278,14 +340,15 @@ export default function ResultsPage() {
                         budget={budget}
                         category={category}
                         radiusMeters={radiusMeters}
+                        studentBudget={studentBudgetActive ? studentBudgetRm : null}
                       />
                     </div>
                   ))}
                 </div>
 
-                <div className="mt-4">
+                <div className="mt-4" ref={rouletteSectionRef} id="makan-roulette">
                   <MakanRoulette
-                    results={state.data.results}
+                    results={visibleResults.length > 0 ? visibleResults : state.data.results}
                     origin={origin}
                     budget={budget}
                     category={category}

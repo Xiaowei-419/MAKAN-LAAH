@@ -1105,6 +1105,58 @@ code {
   color: var(--ml-muted);
 }
 
+/* Lazy Meter unavailable state — honest, never a fabricated duration. */
+.ml-lazy-meter--muted {
+  color: var(--ml-muted);
+  font-style: italic;
+}
+
+/* Craving Decoder + Student Budget Mode tool panels on the results page. */
+.ml-results-tools {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  margin-bottom: 1.25rem;
+}
+
+.ml-craving,
+.ml-student-budget {
+  padding: 1rem 1.1rem;
+  background: var(--ml-surface);
+  border: 1px solid var(--ml-border);
+  border-radius: var(--ml-radius-sm);
+}
+
+.ml-craving-options,
+.ml-student-budget-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ml-craving-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--ml-border);
+  background: var(--ml-green-50);
+  color: var(--ml-green-800);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.ml-craving-chip:hover {
+  border-color: var(--ml-green-700);
+}
+
+.ml-craving-chip.is-active {
+  background: var(--ml-green-700);
+  border-color: var(--ml-green-700);
+  color: #fff;
+}
+
 /* Developer-only diagnostics: collapsed by default, out of the marketing flow. */
 .ml-dev-diagnostics {
   max-width: 34rem;

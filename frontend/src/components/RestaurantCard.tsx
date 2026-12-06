@@ -10,6 +10,7 @@ import {
   humanizeCategory,
 } from '../lib/format'
 import RestaurantImage from './RestaurantImage'
+import { studentBudgetStatus } from '../lib/studentBudget'
 import type { Coordinates } from '../types/location'
 import type { NearbyPlace } from '../types/place'
 
@@ -21,6 +22,8 @@ interface RestaurantCardProps {
   budget?: number | null
   category?: string | null
   radiusMeters?: number | null
+  /** Student Budget Mode RM ceiling; null when the mode is off. */
+  studentBudget?: number | null
 }
 
 function buildDetailsHref(
@@ -62,6 +65,7 @@ export default function RestaurantCard({
   budget,
   category,
   radiusMeters,
+  studentBudget = null,
 }: RestaurantCardProps) {
   const rating = formatRating(place.rating)
   const reviews = formatReviewCount(place.reviewCount)
@@ -73,6 +77,10 @@ export default function RestaurantCard({
   const hasPhoto = Boolean(place.photoUrl)
   const attribution = place.photoAttributions?.find((item) => item.authorName) ?? null
   const budgetCopy = budgetStatusCopy(place.budgetStatus)
+  const studentBudgetCopy =
+    studentBudget !== null
+      ? budgetStatusCopy(studentBudgetStatus(place, studentBudget))
+      : null
   const detailsHref = buildDetailsHref(place, origin, budget, category, radiusMeters)
 
   return (
@@ -137,6 +145,15 @@ export default function RestaurantCard({
         {budgetCopy && (
           <p className={`ml-budget-status tone-${budgetCopy.tone}`} title={budgetCopy.detail}>
             <i className="bi bi-wallet2" aria-hidden="true"></i> {budgetCopy.label}
+          </p>
+        )}
+
+        {!budgetCopy && studentBudgetCopy && (
+          <p
+            className={`ml-budget-status tone-${studentBudgetCopy.tone}`}
+            title={studentBudgetCopy.detail}
+          >
+            <i className="bi bi-wallet2" aria-hidden="true"></i> {studentBudgetCopy.label}
           </p>
         )}
 

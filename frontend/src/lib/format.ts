@@ -120,13 +120,13 @@ export function budgetStatusCopy(status?: BudgetStatus | null): {
       }
     case 'PRICE_UNKNOWN':
       return {
-        label: 'Price unknown. Don\u2019t blame us later.',
+        label: 'Price unknown. Proceed with caution.',
         detail: 'No reliable price information for this place.',
         tone: 'muted',
       }
     case 'ABOVE_BUDGET':
       return {
-        label: 'Wallet says not today.',
+        label: 'Your wallet says not today.',
         detail: 'The price category is above your budget.',
         tone: 'danger',
       }

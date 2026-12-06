@@ -51,13 +51,15 @@ export const copy = {
 } as const
 
 /**
- * Lazy Meter — playful journey descriptions on REAL route durations.
+ * Lazy Meter — playful journey reactions on REAL route durations.
  * The actual duration always stays visible next to the label.
  */
 export function lazyMeterLabel(minutes: number): string {
-  if (minutes < 10) return 'Quick trip.'
-  if (minutes <= 20) return 'Easy trip.'
-  if (minutes <= 35) return 'Can lah, worth the makan.'
+  if (minutes <= 10) return 'Your food is practically next door!'
+  if (minutes <= 20) return 'Easy trip. Let\u2019s go!'
+  if (minutes <= 35) return 'A little effort for good food.'
   if (minutes <= 60) return 'Dedicated foodie behaviour.'
-  return 'Alamak, that\u2019s quite far!'
+  return 'You REALLY want this, huh?'
 }
+
+export const lazyMeterUnavailable = 'Can\u2019t judge this journey yet. Route unavailable.'
