@@ -68,8 +68,8 @@ export default function HomePage() {
     <>
       <section className="ml-hero">
         <div className="container py-5">
-          <div className="row align-items-center g-4 g-lg-5 py-lg-3">
-            <div className="col-lg-6">
+          <div className="ml-hero-grid">
+            <div className="ml-hero-copy">
               <span className="badge rounded-pill ml-kicker mb-3">
                 <i className="bi bi-stars me-1" aria-hidden="true"></i>
                 Malaysia-first food discovery
@@ -139,6 +139,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
 
       <section id="how-it-works" className="ml-section">
         <div className="container">

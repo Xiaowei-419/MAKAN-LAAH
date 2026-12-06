@@ -2154,3 +2154,41 @@ code {
   color: var(--ml-amber-600);
   filter: drop-shadow(0 1px 2px rgba(43, 35, 32, 0.25));
 }
+
+/* Hero: single centred column that uses the full desktop width.
+   On mobile it stays a normal stacked column. */
+.ml-hero-grid {
+  display: flex;
+  justify-content: center;
+  padding-block: 0.75rem;
+}
+
+.ml-hero-copy {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ml-hero-copy .ml-lead {
+  max-width: none;
+}
+
+.ml-hero-copy .ml-kicker {
+  align-self: center;
+}
+
+.ml-hero-copy .ml-hero-visual {
+  margin-block: 0.5rem 1.25rem;
+}
+
+.ml-hero-copy .ml-search-card,
+.ml-hero-copy .ml-quick-links {
+  width: 100%;
+}
+
+.ml-hero-copy .ml-quick-links {
+  justify-content: center;
+}
