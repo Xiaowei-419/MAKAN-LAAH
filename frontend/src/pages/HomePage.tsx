@@ -83,6 +83,15 @@ export default function HomePage() {
 
               <p className="lead ml-lead mb-4">{copy.homeIntro}</p>
 
+              <div className="ml-hero-visual">
+                <MakanBuddy
+                  mood="happy"
+                  size={170}
+                  label="Makan Buddy, the happy mascot"
+                  className="ml-hero-art"
+                />
+              </div>
+
               <form className="ml-search-card" onSubmit={handleFindMakan} noValidate>
                 <LocationSearch
                   value={location}
@@ -125,21 +134,6 @@ export default function HomePage() {
                   <i className="bi bi-question-circle" aria-hidden="true"></i>
                   How it works
                 </a>
-              </div>
-            </div>
-
-            <div className="col-lg-6">
-              <div className="ml-hero-visual">
-                <MakanBuddy mood="happy" size={200} label="Makan Buddy, the happy mascot" className="ml-hero-art" />
-
-                <div className="ml-hero-badges" aria-label="Journey modes compared">
-                  {transports.map((transport) => (
-                    <span className="ml-hero-badge" key={transport.label}>
-                      <i className={`bi ${transport.icon}`} aria-hidden="true"></i>
-                      {transport.label}
-                    </span>
-                  ))}
-                </div>
               </div>
             </div>
           </div>
