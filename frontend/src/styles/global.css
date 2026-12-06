@@ -1119,22 +1119,13 @@ code {
   margin-bottom: 1.25rem;
 }
 
-.ml-craving,
-.ml-student-budget {
-  padding: 1rem 1.1rem;
-  background: var(--ml-surface);
-  border: 1px solid var(--ml-border);
-  border-radius: var(--ml-radius-sm);
-}
-
-.ml-craving-options,
 .ml-student-budget-options {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.ml-craving-chip {
+.ml-chip-select {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -1147,11 +1138,11 @@ code {
   font-size: 0.85rem;
 }
 
-.ml-craving-chip:hover {
+.ml-chip-select:hover {
   border-color: var(--ml-green-700);
 }
 
-.ml-craving-chip.is-active {
+.ml-chip-select.is-active {
   background: var(--ml-green-700);
   border-color: var(--ml-green-700);
   color: #fff;
@@ -1168,6 +1159,62 @@ code {
 .ml-student-budget-field legend {
   padding: 0 0.35rem;
   margin-bottom: 0;
+}
+
+/* Makan Mood cards on the results page. */
+.ml-makan-mood {
+  padding: 1rem 1.1rem;
+  background: var(--ml-surface);
+  border: 1px solid var(--ml-border);
+  border-radius: var(--ml-radius-sm);
+}
+
+.ml-makan-mood-cards {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+.ml-mood-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--ml-radius-sm);
+  border: 1px solid var(--ml-border);
+  background: var(--ml-green-50);
+  color: var(--ml-green-800);
+  text-align: left;
+}
+
+.ml-mood-card:hover {
+  border-color: var(--ml-green-700);
+}
+
+.ml-mood-card.is-active {
+  background: var(--ml-green-700);
+  border-color: var(--ml-green-700);
+  color: #fff;
+}
+
+.ml-mood-card.is-active .ml-mood-hint {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.ml-mood-emoji {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.ml-mood-label {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.ml-mood-hint {
+  font-size: 0.75rem;
+  color: var(--ml-muted);
 }
 
 /* Developer-only diagnostics: collapsed by default, out of the marketing flow. */

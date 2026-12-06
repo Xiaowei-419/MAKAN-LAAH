@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import CravingDecoder from '../components/CravingDecoder'
 import MakanBuddy from '../components/MakanBuddy'
+import MakanMood from '../components/MakanMood'
 import MakanRoulette from '../components/MakanRoulette'
 import RestaurantCard from '../components/RestaurantCard'
 import RestaurantCardSkeleton from '../components/RestaurantCardSkeleton'
@@ -10,7 +10,7 @@ import StatePanel from '../components/StatePanel'
 import { useNearbySearch } from '../hooks/useNearbySearch'
 import { apiErrorCode, apiErrorStatus, friendlyApiError, isColdStartLike } from '../lib/apiError'
 import { copy } from '../lib/copy'
-import { cravingHasCategoryData, sortByCraving, type CravingId } from '../lib/craving'
+import { sortByMakanMood, type MakanMoodId } from '../lib/makanMood'
 import { MAKAN_BUDGET_OPTIONS, makanBudgetLabel, sortByStudentBudget } from '../lib/studentBudget'
 import { numberParam } from '../lib/query'
 import {
@@ -135,38 +135,39 @@ export default function ResultsPage() {
 
   const { state, retry, isSlowLoading } = useNearbySearch(apiParams)
 
-  // Craving Decoder is a frontend-only reordering of the existing results —
-  // no extra API calls. The unified makan budget comes from the Discover
-  // filter form via the makanBudget URL param.
-  const [craving, setCraving] = useState<CravingId | null>(null)
+  // Makan Mood is a frontend-only reordering of the existing results — no
+  // extra API calls. The unified makan budget comes from the Discover filter
+  // form via the makanBudget URL param.
+  const [mood, setMood] = useState<MakanMoodId | null>(null)
   const makanBudgetRm = useMemo<number | null>(() => {
     const parsed = numberParam(searchParams.get('makanBudget'))
     return MAKAN_BUDGET_OPTIONS.some((option) => option.rm === parsed) ? parsed : null
   }, [searchParams])
-  // "Surprise me" scrolls to the existing Makan Roulette — same random
+  // "Anything lah!" scrolls to the existing Makan Roulette — same random
   // system, no duplicate picker.
   const rouletteSectionRef = useRef<HTMLDivElement | null>(null)
 
-  function handleCravingSelect(next: CravingId | null) {
-    setCraving(next)
-    if (next === 'surprise') {
+  function handleMoodSelect(next: MakanMoodId | null) {
+    setMood(next)
+    if (next === 'anything') {
       rouletteSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
   }
 
   const results = state.status === 'success' ? state.data.results : []
-  const cravingInsufficient = craving !== null && !cravingHasCategoryData(results, craving)
 
   const visibleResults = useMemo(() => {
     let ordered = results
-    if (craving !== null && craving !== 'surprise') {
-      ordered = sortByCraving(ordered, craving)
+    if (mood !== null && mood !== 'anything') {
+      ordered = sortByMakanMood(ordered, mood, { makanBudgetRm })
     }
-    if (makanBudgetRm !== null) {
+    if (makanBudgetRm !== null && mood !== 'broke') {
+      // The Discover budget filter still sorts wallet-first on its own;
+      // the broke mood has already applied its own budget-first ordering.
       ordered = sortByStudentBudget(ordered, makanBudgetRm)
     }
     return ordered
-  }, [results, craving, makanBudgetRm])
+  }, [results, mood, makanBudgetRm])
 
   const editParams = new URLSearchParams()
   if (lat !== null) editParams.set('lat', String(lat))
@@ -293,11 +294,7 @@ export default function ResultsPage() {
             ) : (
               <>
                 <div className="ml-results-tools">
-                  <CravingDecoder
-                    selected={craving}
-                    onSelect={handleCravingSelect}
-                    insufficientData={cravingInsufficient}
-                  />
+                  <MakanMood selected={mood} onSelect={handleMoodSelect} />
                 </div>
 
                 <div className="ml-results-bar">

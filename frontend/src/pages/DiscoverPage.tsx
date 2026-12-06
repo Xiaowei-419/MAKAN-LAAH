@@ -226,7 +226,7 @@ export default function DiscoverPage() {
                     >
                       <button
                         type="button"
-                        className={`ml-craving-chip${makanBudgetRm === null ? ' is-active' : ''}`}
+                        className={`ml-chip-select${makanBudgetRm === null ? ' is-active' : ''}`}
                         aria-pressed={makanBudgetRm === null}
                         onClick={() => setMakanBudgetRm(null)}
                       >
@@ -237,7 +237,7 @@ export default function DiscoverPage() {
                         <button
                           type="button"
                           key={option.rm}
-                          className={`ml-craving-chip${makanBudgetRm === option.rm ? ' is-active' : ''}`}
+                          className={`ml-chip-select${makanBudgetRm === option.rm ? ' is-active' : ''}`}
                           aria-pressed={makanBudgetRm === option.rm}
                           onClick={() => setMakanBudgetRm(option.rm)}
                         >
