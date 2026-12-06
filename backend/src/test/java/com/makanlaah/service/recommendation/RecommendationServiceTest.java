@@ -33,7 +33,7 @@ class RecommendationServiceTest {
 		assertEquals(100.0, result.budgetScore(), 0.001);
 		assertEquals(80.0, result.ratingScore(), 0.001);
 		assertEquals(50.0, result.distanceScore(), 0.001);
-		assertReason(result, "malaysian restaurant food match");
+		assertReason(result, "Malaysian restaurant food match");
 		assertReason(result, "Within your budget");
 		assertReason(result, "Rated 4.0/5 from 100 reviews.");
 		assertReason(result, "750 m away");

@@ -320,7 +320,14 @@ public class RecommendationService {
 	}
 
 	private static String cuisineLabel(List<String> types) {
-		return String.join(" / ", types.stream().map(type -> type.replace('_', ' ')).toList());
+		// Capitalise each type so reason lines read naturally
+		// ("Dessert shop food match", not "dessert shop food match").
+		return String.join(" / ", types.stream()
+			.map(type -> {
+				String plain = type.replace('_', ' ');
+				return Character.toUpperCase(plain.charAt(0)) + plain.substring(1);
+			})
+			.toList());
 	}
 
 	private static String budgetLabel(int budget) {
