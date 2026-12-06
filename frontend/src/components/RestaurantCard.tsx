@@ -19,17 +19,15 @@ interface RestaurantCardProps {
   origin?: Coordinates | null
   rank?: number
   actions?: ReactNode
-  budget?: number | null
   category?: string | null
   radiusMeters?: number | null
-  /** Student Budget Mode RM ceiling; null when the mode is off. */
+  /** Unified makan budget RM ceiling from the search filter; null = any. */
   studentBudget?: number | null
 }
 
 function buildDetailsHref(
   place: NearbyPlace,
   origin?: Coordinates | null,
-  budget?: number | null,
   category?: string | null,
   radiusMeters?: number | null,
 ): string {
@@ -43,9 +41,6 @@ function buildDetailsHref(
   }
   if (place.lng !== null && place.lng !== undefined) {
     params.set('destLng', String(place.lng))
-  }
-  if (budget !== null && budget !== undefined) {
-    params.set('budget', String(budget))
   }
   if (category) {
     params.set('category', category)
@@ -62,7 +57,6 @@ export default function RestaurantCard({
   origin,
   rank,
   actions,
-  budget,
   category,
   radiusMeters,
   studentBudget = null,
@@ -76,12 +70,13 @@ export default function RestaurantCard({
   const reasons = (place.reasons ?? []).filter(Boolean)
   const hasPhoto = Boolean(place.photoUrl)
   const attribution = place.photoAttributions?.find((item) => item.authorName) ?? null
-  const budgetCopy = budgetStatusCopy(place.budgetStatus)
+  // The unified makan budget drives the wallet label. The legacy
+  // search-level budgetStatus is no longer produced (that filter is gone).
   const studentBudgetCopy =
     studentBudget !== null
       ? budgetStatusCopy(studentBudgetStatus(place, studentBudget))
       : null
-  const detailsHref = buildDetailsHref(place, origin, budget, category, radiusMeters)
+  const detailsHref = buildDetailsHref(place, origin, category, radiusMeters)
 
   return (
     <article className="ml-restaurant-card h-100">
@@ -142,13 +137,7 @@ export default function RestaurantCard({
           )}
         </div>
 
-        {budgetCopy && (
-          <p className={`ml-budget-status tone-${budgetCopy.tone}`} title={budgetCopy.detail}>
-            <i className="bi bi-wallet2" aria-hidden="true"></i> {budgetCopy.label}
-          </p>
-        )}
-
-        {!budgetCopy && studentBudgetCopy && (
+        {studentBudgetCopy && (
           <p
             className={`ml-budget-status tone-${studentBudgetCopy.tone}`}
             title={studentBudgetCopy.detail}

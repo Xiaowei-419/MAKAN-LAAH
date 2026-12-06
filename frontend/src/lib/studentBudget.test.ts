@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  STUDENT_BUDGET_OPTIONS,
+  MAKAN_BUDGET_OPTIONS,
+  makanBudgetLabel,
   sortByStudentBudget,
   studentBudgetStatus,
 } from './studentBudget'
@@ -12,7 +13,23 @@ function place(id: string, priceLevel: number | null): NearbyPlace {
 
 describe('budget options', () => {
   it('exposes exactly the four specified RM ceilings', () => {
-    expect(STUDENT_BUDGET_OPTIONS.map((option) => option.rm)).toEqual([10, 15, 20, 30])
+    expect(MAKAN_BUDGET_OPTIONS.map((option) => option.rm)).toEqual([10, 15, 20, 30])
+  })
+
+  it('labels options as "Up to RM" ceilings', () => {
+    expect(MAKAN_BUDGET_OPTIONS.map((option) => option.label)).toEqual([
+      'Up to RM10',
+      'Up to RM15',
+      'Up to RM20',
+      'Up to RM30',
+    ])
+  })
+})
+
+describe('makanBudgetLabel', () => {
+  it('returns the option label or Any budget', () => {
+    expect(makanBudgetLabel(15)).toBe('Up to RM15')
+    expect(makanBudgetLabel(null)).toBe('Any budget')
   })
 })
 

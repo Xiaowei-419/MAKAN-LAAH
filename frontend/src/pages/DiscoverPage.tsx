@@ -6,17 +6,15 @@ import { useUserPreferences } from '../hooks/useUserPreferences'
 import { copy } from '../lib/copy'
 import { numberParam } from '../lib/query'
 import {
-  BUDGET_OPTIONS,
   CATEGORY_OPTIONS,
   DEFAULT_RADIUS_METERS,
   RADIUS_OPTIONS,
   TRANSPORT_OPTIONS,
-  parseBudgetLevel,
   parseCategoryType,
   parseRadiusMeters,
   parseTransportMode,
 } from '../lib/searchOptions'
-import { STUDENT_BUDGET_OPTIONS } from '../lib/studentBudget'
+import { MAKAN_BUDGET_OPTIONS } from '../lib/studentBudget'
 import type { SelectedLocation } from '../types/location'
 import type { TransportMode } from '../types/transport'
 
@@ -47,9 +45,6 @@ export default function DiscoverPage() {
   const [radiusMeters, setRadiusMeters] = useState<number>(() =>
     parseRadiusMeters(searchParams.get('radiusMeters')),
   )
-  const [budget, setBudget] = useState<number | null>(() =>
-    parseBudgetLevel(searchParams.get('budget')),
-  )
   const [category, setCategory] = useState<string | null>(() =>
     parseCategoryType(searchParams.get('category')),
   )
@@ -61,15 +56,12 @@ export default function DiscoverPage() {
   )
   const [error, setError] = useState<string | null>(null)
   const [saveNotice, setSaveNotice] = useState<string | null>(null)
-  // Student Budget Mode lives inside the filter form (not a separate card).
-  // RM ceiling; null means off. Strict shows only verified FITS_BUDGET results.
-  const [studentBudgetRm, setStudentBudgetRm] = useState<number | null>(() => {
-    const parsed = numberParam(searchParams.get('studentBudget'))
-    return STUDENT_BUDGET_OPTIONS.some((option) => option.rm === parsed) ? parsed : null
+  // ONE unified budget filter: an RM ceiling (null = any budget). It
+  // classifies results via Google price levels — never exact menu prices.
+  const [makanBudgetRm, setMakanBudgetRm] = useState<number | null>(() => {
+    const parsed = numberParam(searchParams.get('makanBudget'))
+    return MAKAN_BUDGET_OPTIONS.some((option) => option.rm === parsed) ? parsed : null
   })
-  const [strictBudget, setStrictBudget] = useState<boolean>(
-    () => searchParams.get('strictBudget') === 'true',
-  )
   const { accessToken, user } = useAuth()
   const { status: prefsStatus, loaded: prefsLoaded, error: prefsError, save, clearError } =
     useUserPreferences(accessToken)
@@ -86,8 +78,14 @@ export default function DiscoverPage() {
     if (prefsLoaded.maxRadiusM) {
       setRadiusMeters(prefsLoaded.maxRadiusM)
     }
-    if (prefsLoaded.defaultBudget) {
-      setBudget(prefsLoaded.defaultBudget)
+    // Stored preferences keep a Google price level; map it to the closest
+    // unified budget chip when it can suggest one.
+    const savedLevel = prefsLoaded.defaultBudget
+    if (savedLevel) {
+      const closest = MAKAN_BUDGET_OPTIONS.find((option) => option.maxPriceLevel === savedLevel)
+      if (closest) {
+        setMakanBudgetRm(closest.rm)
+      }
     }
     if (prefsLoaded.preferredFoodTypes.length > 0) {
       setCategory(prefsLoaded.preferredFoodTypes[0])
@@ -103,7 +101,11 @@ export default function DiscoverPage() {
   function currentFilters() {
     return {
       preferredFoodTypes: category ? [category] : [],
-      defaultBudget: budget,
+      defaultBudget:
+        makanBudgetRm !== null
+          ? (MAKAN_BUDGET_OPTIONS.find((option) => option.rm === makanBudgetRm)?.maxPriceLevel ??
+            null)
+          : null,
       maxRadiusM: radiusMeters,
       preferredModes: [transport],
     }
@@ -136,17 +138,11 @@ export default function DiscoverPage() {
       transport,
     })
 
-    if (budget !== null) {
-      params.set('budget', String(budget))
-    }
     if (category) {
       params.set('category', category)
     }
-    if (studentBudgetRm !== null) {
-      params.set('studentBudget', String(studentBudgetRm))
-      if (strictBudget) {
-        params.set('strictBudget', 'true')
-      }
+    if (makanBudgetRm !== null) {
+      params.set('makanBudget', String(makanBudgetRm))
     }
 
     navigate(`/results?${params.toString()}`)
@@ -155,12 +151,10 @@ export default function DiscoverPage() {
   function handleReset() {
     setLocation(null)
     setRadiusMeters(DEFAULT_RADIUS_METERS)
-    setBudget(null)
     setCategory(null)
     setOpenNow(false)
     setTransport('WALK')
-    setStudentBudgetRm(null)
-    setStrictBudget(false)
+    setMakanBudgetRm(null)
     setError(null)
     setSaveNotice(null)
   }
@@ -219,88 +213,43 @@ export default function DiscoverPage() {
                   <p className="ml-field-hint mb-0">How far you are willing to go.</p>
                 </div>
 
-                <div className="col-sm-6">
-                  <label className="form-label ml-field-label" htmlFor="discover-budget">
-                    {copy.budget}
-                  </label>
-                  <select
-                    id="discover-budget"
-                    className="form-select"
-                    value={budget ?? ''}
-                    onChange={(event) =>
-                      setBudget(event.target.value === '' ? null : Number(event.target.value))
-                    }
-                  >
-                    {BUDGET_OPTIONS.map((option) => (
-                      <option key={option.label} value={option.value ?? ''}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="ml-field-hint mb-0">
-                    Based on Google price level, not a made-up price.
-                  </p>
-                </div>
-
-                <div className="col-12">
+                <div className="col-sm-12">
                   <fieldset className="ml-student-budget-field">
                     <legend className="ml-field-label mb-2">
-                      <i className="bi bi-mortarboard me-1" aria-hidden="true"></i>
-                      Student budget (RM)
+                      <i className="bi bi-wallet2 me-1" aria-hidden="true"></i>
+                      What's your makan budget?
                     </legend>
                     <div
                       className="ml-student-budget-options"
                       role="group"
-                      aria-label="Student budget options"
+                      aria-label="Makan budget options"
                     >
                       <button
                         type="button"
-                        className={`ml-craving-chip${studentBudgetRm === null ? ' is-active' : ''}`}
-                        aria-pressed={studentBudgetRm === null}
-                        onClick={() => setStudentBudgetRm(null)}
+                        className={`ml-craving-chip${makanBudgetRm === null ? ' is-active' : ''}`}
+                        aria-pressed={makanBudgetRm === null}
+                        onClick={() => setMakanBudgetRm(null)}
                       >
                         <i className="bi bi-slash-circle" aria-hidden="true"></i>
                         <span>Any</span>
                       </button>
-                      {STUDENT_BUDGET_OPTIONS.map((option) => (
+                      {MAKAN_BUDGET_OPTIONS.map((option) => (
                         <button
                           type="button"
                           key={option.rm}
-                          className={`ml-craving-chip${studentBudgetRm === option.rm ? ' is-active' : ''}`}
-                          aria-pressed={studentBudgetRm === option.rm}
-                          onClick={() => setStudentBudgetRm(option.rm)}
+                          className={`ml-craving-chip${makanBudgetRm === option.rm ? ' is-active' : ''}`}
+                          aria-pressed={makanBudgetRm === option.rm}
+                          onClick={() => setMakanBudgetRm(option.rm)}
                         >
                           <i className="bi bi-wallet2" aria-hidden="true"></i>
-                          <span>{`RM${option.rm}`}</span>
+                          <span>{option.label}</span>
                         </button>
                       ))}
                     </div>
-                    <div className="d-flex align-items-center gap-2 mt-2 flex-wrap">
-                      <div className="form-check form-switch mb-0">
-                        <input
-                          className="form-check-input"
-                          type="checkbox"
-                          role="switch"
-                          id="discover-strict-budget"
-                          checked={strictBudget}
-                          onChange={(event) => setStrictBudget(event.target.checked)}
-                          disabled={studentBudgetRm === null}
-                        />
-                        <label
-                          className="form-check-label small"
-                          htmlFor="discover-strict-budget"
-                        >
-                          Strict budget only
-                        </label>
-                      </div>
-                      <p className="ml-field-hint mb-0">
-                        {studentBudgetRm === null
-                          ? 'Optional: cap results by budget category.'
-                          : strictBudget
-                            ? 'Only verified menu prices within budget are shown.'
-                            : 'Wallet labels appear on cards; nothing is hidden.'}
-                      </p>
-                    </div>
+                    <p className="ml-field-hint mb-0 mt-2">
+                      Based on Google price categories, not exact menu prices. Wallet labels
+                      appear on cards; nothing is hidden.
+                    </p>
                   </fieldset>
                 </div>
 

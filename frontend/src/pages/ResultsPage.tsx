@@ -11,17 +11,11 @@ import { useNearbySearch } from '../hooks/useNearbySearch'
 import { apiErrorCode, apiErrorStatus, friendlyApiError, isColdStartLike } from '../lib/apiError'
 import { copy } from '../lib/copy'
 import { cravingHasCategoryData, sortByCraving, type CravingId } from '../lib/craving'
-import {
-  STUDENT_BUDGET_OPTIONS,
-  sortByStudentBudget,
-  studentBudgetStatus,
-} from '../lib/studentBudget'
+import { MAKAN_BUDGET_OPTIONS, makanBudgetLabel, sortByStudentBudget } from '../lib/studentBudget'
 import { numberParam } from '../lib/query'
 import {
   RADIUS_OPTIONS,
-  budgetLabel,
   categoryLabel,
-  parseBudgetLevel,
   parseCategoryType,
   parseRadiusMeters,
   parseTransportMode,
@@ -125,7 +119,6 @@ export default function ResultsPage() {
   const label = searchParams.get('label') ?? 'your area'
   const source = searchParams.get('source') === 'current' ? 'current' : 'area'
   const radiusMeters = parseRadiusMeters(searchParams.get('radiusMeters'))
-  const budget = parseBudgetLevel(searchParams.get('budget'))
   const category = parseCategoryType(searchParams.get('category'))
   const openNow =
     searchParams.get('openNow') === 'true' || searchParams.get('openNow') === '1'
@@ -137,20 +130,19 @@ export default function ResultsPage() {
     if (lat === null || lng === null) {
       return null
     }
-    return { lat, lng, radiusMeters, budget, category, openNow, transport }
-  }, [lat, lng, radiusMeters, budget, category, openNow, transport])
+    return { lat, lng, radiusMeters, category, openNow, transport }
+  }, [lat, lng, radiusMeters, category, openNow, transport])
 
   const { state, retry, isSlowLoading } = useNearbySearch(apiParams)
 
   // Craving Decoder is a frontend-only reordering of the existing results —
-  // no extra API calls. Student Budget Mode comes from the Discover filter
-  // form via URL params (studentBudget / strictBudget).
+  // no extra API calls. The unified makan budget comes from the Discover
+  // filter form via the makanBudget URL param.
   const [craving, setCraving] = useState<CravingId | null>(null)
-  const studentBudgetRm = useMemo<number | null>(() => {
-    const parsed = numberParam(searchParams.get('studentBudget'))
-    return STUDENT_BUDGET_OPTIONS.some((option) => option.rm === parsed) ? parsed : null
+  const makanBudgetRm = useMemo<number | null>(() => {
+    const parsed = numberParam(searchParams.get('makanBudget'))
+    return MAKAN_BUDGET_OPTIONS.some((option) => option.rm === parsed) ? parsed : null
   }, [searchParams])
-  const strictBudget = searchParams.get('strictBudget') === 'true'
   // "Surprise me" scrolls to the existing Makan Roulette — same random
   // system, no duplicate picker.
   const rouletteSectionRef = useRef<HTMLDivElement | null>(null)
@@ -170,19 +162,11 @@ export default function ResultsPage() {
     if (craving !== null && craving !== 'surprise') {
       ordered = sortByCraving(ordered, craving)
     }
-    if (studentBudgetRm !== null) {
-      if (strictBudget) {
-        // FITS_BUDGET requires verified menu prices, which price-level data
-        // can never provide (rule: unknown is never a confirmed match).
-        ordered = ordered.filter(
-          (place) => studentBudgetStatus(place, studentBudgetRm) === 'FITS_BUDGET',
-        )
-      } else {
-        ordered = sortByStudentBudget(ordered, studentBudgetRm)
-      }
+    if (makanBudgetRm !== null) {
+      ordered = sortByStudentBudget(ordered, makanBudgetRm)
     }
     return ordered
-  }, [results, craving, studentBudgetRm, strictBudget])
+  }, [results, craving, makanBudgetRm])
 
   const editParams = new URLSearchParams()
   if (lat !== null) editParams.set('lat', String(lat))
@@ -190,15 +174,11 @@ export default function ResultsPage() {
   editParams.set('label', label)
   editParams.set('source', source)
   editParams.set('radiusMeters', String(radiusMeters))
-  if (budget !== null) editParams.set('budget', String(budget))
   if (category) editParams.set('category', category)
   editParams.set('openNow', String(openNow))
   editParams.set('transport', transport)
-  if (studentBudgetRm !== null) {
-    editParams.set('studentBudget', String(studentBudgetRm))
-    if (strictBudget) {
-      editParams.set('strictBudget', 'true')
-    }
+  if (makanBudgetRm !== null) {
+    editParams.set('makanBudget', String(makanBudgetRm))
   }
   const editHref = `/discover?${editParams.toString()}`
 
@@ -207,18 +187,10 @@ export default function ResultsPage() {
 
   const summaryChips = [
     { icon: 'bi-bullseye', label: radiusLabel },
-    { icon: 'bi-wallet2', label: budgetLabel(budget) },
+    { icon: 'bi-wallet2', label: makanBudgetLabel(makanBudgetRm) },
     { icon: 'bi-egg-fried', label: categoryLabel(category) },
     { icon: transportOption(transport).icon, label: `${transportOption(transport).label} preferred` },
     ...(openNow ? [{ icon: 'bi-clock', label: 'Open now' }] : []),
-    ...(studentBudgetRm !== null
-      ? [
-          {
-            icon: 'bi-mortarboard',
-            label: `RM${studentBudgetRm} budget${strictBudget ? ' (strict)' : ''}`,
-          },
-        ]
-      : []),
   ]
 
   return (
@@ -328,23 +300,6 @@ export default function ResultsPage() {
                   />
                 </div>
 
-                {strictBudget && studentBudgetRm !== null && visibleResults.length === 0 ? (
-                  <div className="ml-empty-buddy">
-                    <MakanBuddy mood="confused" size={110} label="" />
-                    <StatePanel
-                      tone="info"
-                      icon="bi-mortarboard"
-                      title="No verified prices within your budget"
-                      message="Strict mode only shows restaurants with verified menu prices inside your budget. Google price levels are broad categories, not confirmed RM prices, so nothing qualifies yet. Turn off strict mode to see wallet-friendly suggestions."
-                      actions={
-                        <Link to={editHref} className="btn ml-btn-primary">
-                          Adjust budget
-                        </Link>
-                      }
-                    />
-                  </div>
-                ) : (
-                <>
                 <div className="ml-results-bar">
                   <p className="mb-0 small text-muted">
                     <strong>{visibleResults.length}</strong>{' '}
@@ -362,20 +317,6 @@ export default function ResultsPage() {
                   </span>
                 </div>
 
-                {visibleResults.length === 0 && !strictBudget && studentBudgetRm !== null && (
-                  <StatePanel
-                    tone="info"
-                    icon="bi-mortarboard"
-                    title="Nothing matches this budget filter"
-                    message="No places match the selected budget. Try a higher ceiling or clear the budget filter."
-                    actions={
-                      <Link to={editHref} className="btn ml-btn-primary">
-                        Adjust budget
-                      </Link>
-                    }
-                  />
-                )}
-
                 <div className="row g-4">
                   {visibleResults.map((place, index) => (
                     <div className="col-md-6 col-xl-4" key={place.placeId}>
@@ -383,10 +324,9 @@ export default function ResultsPage() {
                         place={place}
                         origin={origin}
                         rank={index + 1}
-                        budget={budget}
                         category={category}
                         radiusMeters={radiusMeters}
-                        studentBudget={studentBudgetRm}
+                        studentBudget={makanBudgetRm}
                       />
                     </div>
                   ))}
@@ -396,7 +336,6 @@ export default function ResultsPage() {
                   <MakanRoulette
                     results={visibleResults.length > 0 ? visibleResults : state.data.results}
                     origin={origin}
-                    budget={budget}
                     category={category}
                     radiusMeters={radiusMeters}
                   />
@@ -412,8 +351,6 @@ export default function ResultsPage() {
                   <i className="bi bi-info-circle me-1" aria-hidden="true"></i>
                   {copy.photoDisclaimer}
                 </p>
-                </>
-                )}
               </>
             )}
           </>

@@ -12,7 +12,7 @@ import type { BudgetStatus, NearbyPlace } from '../types/place'
  */
 
 export interface StudentBudgetOption {
-  /** Ringgit ceiling the student picked. */
+  /** Ringgit ceiling the user picked. */
   rm: number
   label: string
   /**
@@ -23,15 +23,24 @@ export interface StudentBudgetOption {
   maxPriceLevel: number
 }
 
-export const STUDENT_BUDGET_OPTIONS: StudentBudgetOption[] = [
-  { rm: 10, label: 'RM10 & below', maxPriceLevel: 1 },
-  { rm: 15, label: 'RM15 & below', maxPriceLevel: 1 },
-  { rm: 20, label: 'RM20 & below', maxPriceLevel: 2 },
-  { rm: 30, label: 'RM30 & below', maxPriceLevel: 2 },
+/** The ONE unified budget filter options ("What's your makan budget?"). */
+export const MAKAN_BUDGET_OPTIONS: StudentBudgetOption[] = [
+  { rm: 10, label: 'Up to RM10', maxPriceLevel: 1 },
+  { rm: 15, label: 'Up to RM15', maxPriceLevel: 1 },
+  { rm: 20, label: 'Up to RM20', maxPriceLevel: 2 },
+  { rm: 30, label: 'Up to RM30', maxPriceLevel: 2 },
 ]
 
 export function studentBudgetOption(rm: number): StudentBudgetOption | null {
-  return STUDENT_BUDGET_OPTIONS.find((option) => option.rm === rm) ?? null
+  return MAKAN_BUDGET_OPTIONS.find((option) => option.rm === rm) ?? null
+}
+
+/** Display label for a selected RM ceiling, e.g. summary chips. */
+export function makanBudgetLabel(rm: number | null): string {
+  if (rm === null) {
+    return 'Any budget'
+  }
+  return studentBudgetOption(rm)?.label ?? `Up to RM${rm}`
 }
 
 /**

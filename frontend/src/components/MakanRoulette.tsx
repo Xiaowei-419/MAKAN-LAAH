@@ -9,7 +9,6 @@ interface MakanRouletteProps {
   /** The real search results — the roulette only picks from these. */
   results: NearbyPlace[]
   origin?: Coordinates | null
-  budget?: number | null
   category?: string | null
   radiusMeters?: number | null
 }
@@ -23,7 +22,6 @@ interface MakanRouletteProps {
 export default function MakanRoulette({
   results,
   origin,
-  budget,
   category,
   radiusMeters,
 }: MakanRouletteProps) {
@@ -85,7 +83,6 @@ export default function MakanRoulette({
           <RestaurantCard
             place={winner}
             origin={origin}
-            budget={budget}
             category={category}
             radiusMeters={radiusMeters}
           />

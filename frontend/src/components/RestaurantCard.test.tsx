@@ -30,7 +30,6 @@ function renderCard(overrides: Partial<NearbyPlace> = {}) {
         place={{ ...place, ...overrides }}
         origin={{ lat: 3.1578, lng: 101.7123 }}
         rank={1}
-        budget={2}
         category="malaysian_restaurant"
         radiusMeters={1500}
       />
@@ -65,7 +64,6 @@ describe('RestaurantCard', () => {
     expect(url.searchParams.get('originLng')).toBe('101.7123')
     expect(url.searchParams.get('destLat')).toBe('3.1565797')
     expect(url.searchParams.get('destLng')).toBe('101.7120266')
-    expect(url.searchParams.get('budget')).toBe('2')
     expect(url.searchParams.get('category')).toBe('malaysian_restaurant')
     expect(url.searchParams.get('radiusMeters')).toBe('1500')
   })
