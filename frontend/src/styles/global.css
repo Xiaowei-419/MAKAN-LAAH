@@ -634,8 +634,7 @@ code {
 }
 
 .ml-hero-art {
-  max-width: 220px;
-  padding-bottom: 0.75rem;
+  max-width: 100%;
   filter: drop-shadow(0 24px 46px rgba(71, 122, 73, 0.18));
 }
 
@@ -2195,23 +2194,32 @@ code {
 @media (min-width: 992px) {
   .ml-hero-grid {
     flex-direction: row;
-    align-items: center;
-    gap: 4rem;
+    align-items: stretch;
+    gap: 3rem;
     justify-content: flex-start;
   }
 
+  /* The copy column takes at least half the page width. */
   .ml-hero-copy {
     text-align: left;
     align-items: flex-start;
-    max-width: 480px;
+    flex: 1 1 50%;
+    max-width: none;
+    width: 50%;
   }
 
   .ml-hero-copy .ml-quick-links {
     justify-content: flex-start;
   }
 
+  /* The mascot column fills the remaining width and its bottom aligns
+     with the bottom of the search card column. */
   .ml-hero-figure {
     margin-top: 0;
     flex-shrink: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-start;
+    align-self: stretch;
   }
 }
