@@ -2155,11 +2155,12 @@ code {
   filter: drop-shadow(0 1px 2px rgba(43, 35, 32, 0.25));
 }
 
-/* Hero: single centred column that uses the full desktop width.
-   On mobile it stays a normal stacked column. */
+/* Hero: desktop is two columns — copy left, mascot figure right and
+   large. Mobile (and tablet) stacks the figure below the search card. */
 .ml-hero-grid {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   padding-block: 0.75rem;
 }
 
@@ -2176,14 +2177,6 @@ code {
   max-width: none;
 }
 
-.ml-hero-copy .ml-kicker {
-  align-self: center;
-}
-
-.ml-hero-copy .ml-hero-visual {
-  margin-block: 0.5rem 1.25rem;
-}
-
 .ml-hero-copy .ml-search-card,
 .ml-hero-copy .ml-quick-links {
   width: 100%;
@@ -2191,4 +2184,34 @@ code {
 
 .ml-hero-copy .ml-quick-links {
   justify-content: center;
+}
+
+.ml-hero-figure {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.25rem;
+}
+
+@media (min-width: 992px) {
+  .ml-hero-grid {
+    flex-direction: row;
+    align-items: center;
+    gap: 3rem;
+    justify-content: center;
+  }
+
+  .ml-hero-copy {
+    text-align: left;
+    align-items: flex-start;
+    max-width: 480px;
+  }
+
+  .ml-hero-copy .ml-quick-links {
+    justify-content: flex-start;
+  }
+
+  .ml-hero-figure {
+    margin-top: 0;
+    flex-shrink: 0;
+  }
 }

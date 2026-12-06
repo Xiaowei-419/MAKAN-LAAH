@@ -83,15 +83,6 @@ export default function HomePage() {
 
               <p className="lead ml-lead mb-4">{copy.homeIntro}</p>
 
-              <div className="ml-hero-visual">
-                <MakanBuddy
-                  mood="happy"
-                  size={170}
-                  label="Makan Buddy, the happy mascot"
-                  className="ml-hero-art"
-                />
-              </div>
-
               <form className="ml-search-card" onSubmit={handleFindMakan} noValidate>
                 <LocationSearch
                   value={location}
@@ -135,6 +126,15 @@ export default function HomePage() {
                   How it works
                 </a>
               </div>
+            </div>
+
+            <div className="ml-hero-figure" aria-hidden="false">
+              <MakanBuddy
+                mood="happy"
+                size={340}
+                label="Makan Buddy, the happy mascot"
+                className="ml-hero-art"
+              />
             </div>
           </div>
         </div>
