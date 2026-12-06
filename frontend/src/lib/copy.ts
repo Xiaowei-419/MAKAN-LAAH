@@ -44,9 +44,6 @@ export const copy = {
   // Footer notes
   honestNote:
     'We never invent a restaurant, rating or travel time. If Google data is unavailable, we say so.',
-
-  // Photo honesty
-  photoDisclaimer: "Some photos aren't available yet.",
 } as const
 
 /**

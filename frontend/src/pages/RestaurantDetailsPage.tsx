@@ -302,11 +302,6 @@ export default function RestaurantDetailsPage() {
                 )}
               </div>
 
-              <p className="ml-photo-disclaimer">
-                <i className="bi bi-info-circle me-1" aria-hidden="true"></i>
-                {copy.photoDisclaimer}
-              </p>
-
               <div className="ml-detail-body">
                 {category && <p className="ml-restaurant-category mb-1">{category}</p>}
                 <h1 className="h2 fw-bold mb-2">{details.name}</h1>
