@@ -16,6 +16,7 @@ import {
   parseRadiusMeters,
   parseTransportMode,
 } from '../lib/searchOptions'
+import { STUDENT_BUDGET_OPTIONS } from '../lib/studentBudget'
 import type { SelectedLocation } from '../types/location'
 import type { TransportMode } from '../types/transport'
 
@@ -60,6 +61,15 @@ export default function DiscoverPage() {
   )
   const [error, setError] = useState<string | null>(null)
   const [saveNotice, setSaveNotice] = useState<string | null>(null)
+  // Student Budget Mode lives inside the filter form (not a separate card).
+  // RM ceiling; null means off. Strict shows only verified FITS_BUDGET results.
+  const [studentBudgetRm, setStudentBudgetRm] = useState<number | null>(() => {
+    const parsed = numberParam(searchParams.get('studentBudget'))
+    return STUDENT_BUDGET_OPTIONS.some((option) => option.rm === parsed) ? parsed : null
+  })
+  const [strictBudget, setStrictBudget] = useState<boolean>(
+    () => searchParams.get('strictBudget') === 'true',
+  )
   const { accessToken, user } = useAuth()
   const { status: prefsStatus, loaded: prefsLoaded, error: prefsError, save, clearError } =
     useUserPreferences(accessToken)
@@ -132,6 +142,12 @@ export default function DiscoverPage() {
     if (category) {
       params.set('category', category)
     }
+    if (studentBudgetRm !== null) {
+      params.set('studentBudget', String(studentBudgetRm))
+      if (strictBudget) {
+        params.set('strictBudget', 'true')
+      }
+    }
 
     navigate(`/results?${params.toString()}`)
   }
@@ -143,6 +159,8 @@ export default function DiscoverPage() {
     setCategory(null)
     setOpenNow(false)
     setTransport('WALK')
+    setStudentBudgetRm(null)
+    setStrictBudget(false)
     setError(null)
     setSaveNotice(null)
   }
@@ -222,6 +240,68 @@ export default function DiscoverPage() {
                   <p className="ml-field-hint mb-0">
                     Based on Google price level, not a made-up price.
                   </p>
+                </div>
+
+                <div className="col-12">
+                  <fieldset className="ml-student-budget-field">
+                    <legend className="ml-field-label mb-2">
+                      <i className="bi bi-mortarboard me-1" aria-hidden="true"></i>
+                      Student budget (RM)
+                    </legend>
+                    <div
+                      className="ml-student-budget-options"
+                      role="group"
+                      aria-label="Student budget options"
+                    >
+                      <button
+                        type="button"
+                        className={`ml-craving-chip${studentBudgetRm === null ? ' is-active' : ''}`}
+                        aria-pressed={studentBudgetRm === null}
+                        onClick={() => setStudentBudgetRm(null)}
+                      >
+                        <i className="bi bi-slash-circle" aria-hidden="true"></i>
+                        <span>Any</span>
+                      </button>
+                      {STUDENT_BUDGET_OPTIONS.map((option) => (
+                        <button
+                          type="button"
+                          key={option.rm}
+                          className={`ml-craving-chip${studentBudgetRm === option.rm ? ' is-active' : ''}`}
+                          aria-pressed={studentBudgetRm === option.rm}
+                          onClick={() => setStudentBudgetRm(option.rm)}
+                        >
+                          <i className="bi bi-wallet2" aria-hidden="true"></i>
+                          <span>{`RM${option.rm}`}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="d-flex align-items-center gap-2 mt-2 flex-wrap">
+                      <div className="form-check form-switch mb-0">
+                        <input
+                          className="form-check-input"
+                          type="checkbox"
+                          role="switch"
+                          id="discover-strict-budget"
+                          checked={strictBudget}
+                          onChange={(event) => setStrictBudget(event.target.checked)}
+                          disabled={studentBudgetRm === null}
+                        />
+                        <label
+                          className="form-check-label small"
+                          htmlFor="discover-strict-budget"
+                        >
+                          Strict budget only
+                        </label>
+                      </div>
+                      <p className="ml-field-hint mb-0">
+                        {studentBudgetRm === null
+                          ? 'Optional: cap results by budget category.'
+                          : strictBudget
+                            ? 'Only verified menu prices within budget are shown.'
+                            : 'Wallet labels appear on cards; nothing is hidden.'}
+                      </p>
+                    </div>
+                  </fieldset>
                 </div>
 
                 <div className="col-sm-7">

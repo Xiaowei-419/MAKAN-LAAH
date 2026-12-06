@@ -1157,6 +1157,19 @@ code {
   color: #fff;
 }
 
+/* Student budget chips inside the Discover filter form. */
+.ml-student-budget-field {
+  border: 1px solid var(--ml-border);
+  border-radius: var(--ml-radius-sm);
+  padding: 0.9rem 1rem;
+  background: var(--ml-green-50);
+}
+
+.ml-student-budget-field legend {
+  padding: 0 0.35rem;
+  margin-bottom: 0;
+}
+
 /* Developer-only diagnostics: collapsed by default, out of the marketing flow. */
 .ml-dev-diagnostics {
   max-width: 34rem;
