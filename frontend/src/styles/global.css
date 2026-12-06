@@ -2191,6 +2191,18 @@ code {
   margin-top: 1.25rem;
 }
 
+/* Phone/tablet: cap the mascot so it does not dominate the stacked hero. */
+@media (max-width: 991.98px) {
+  .ml-hero-figure .ml-buddy {
+    max-width: 240px;
+  }
+
+  .ml-hero-figure .ml-buddy img {
+    width: 100%;
+    height: auto;
+  }
+}
+
 @media (min-width: 992px) {
   .ml-hero-grid {
     flex-direction: row;
