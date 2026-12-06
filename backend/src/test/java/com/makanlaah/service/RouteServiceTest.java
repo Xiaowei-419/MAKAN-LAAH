@@ -42,7 +42,7 @@ class RouteServiceTest {
 		assertFalse(transit.available());
 		assertNull(transit.durationSeconds());
 		assertNull(transit.distanceMeters());
-		assertEquals("No transit route found.", transit.message());
+		assertEquals("No Transit route found.", transit.message());
 	}
 
 	@Test
@@ -160,7 +160,7 @@ class RouteServiceTest {
 		assertFalse(transit.available());
 		assertNull(transit.durationSeconds());
 		assertNull(transit.distanceMeters());
-		assertEquals("No transit route found.", transit.message());
+		assertEquals("No Transit route found.", transit.message());
 	}
 
 	private static RouteCompareRequest request(List<String> modes) {

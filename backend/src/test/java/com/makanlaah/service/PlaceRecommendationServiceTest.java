@@ -58,7 +58,7 @@ class PlaceRecommendationServiceTest {
 		assertEquals(900, response.routes().get(0).durationSeconds());
 		assertTrue(response.routes().get(1).available());
 		assertEquals(false, response.routes().get(2).available());
-		assertEquals("No transit route found.", response.routes().get(2).message());
+		assertEquals("No Transit route found.", response.routes().get(2).message());
 
 		Map<String, ModeScore> finalScores = byMode(response);
 		assertEquals(50.0, finalScores.get("WALK").accessibilityScore(), 0.001);
@@ -67,9 +67,9 @@ class PlaceRecommendationServiceTest {
 		assertNull(finalScores.get("TRANSIT").finalScore());
 
 		assertTrue(response.recommendation().reasons().stream()
-			.anyMatch(reason -> reason.contains("15 min walking")));
+			.anyMatch(reason -> reason.contains("15 min Walking")));
 		assertTrue(response.recommendation().reasons().stream()
-			.anyMatch(reason -> reason.contains("No transit route found")));
+			.anyMatch(reason -> reason.contains("No Transit route found")));
 	}
 
 	@Test

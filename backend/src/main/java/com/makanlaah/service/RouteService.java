@@ -95,9 +95,9 @@ public class RouteService {
 
 	private static String noRouteMessage(TravelMode mode) {
 		return switch (mode) {
-			case WALK -> "No walking route found.";
-			case DRIVE -> "No driving route found.";
-			case TRANSIT -> "No transit route found.";
+			case WALK -> "No Walking route found.";
+			case DRIVE -> "No Driving route found.";
+			case TRANSIT -> "No Transit route found.";
 		};
 	}
 

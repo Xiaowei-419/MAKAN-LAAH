@@ -22,6 +22,7 @@ import com.makanlaah.service.recommendation.RecommendationService.Preferences;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -171,14 +172,14 @@ public class PlaceRecommendationService {
 				mode.name(), true, duration, distance, null, null);
 		}
 		catch (RouteProviderNotConfiguredException exception) {
-			reasons.add(label + " route data is not configured, so the " + label
+			reasons.add(label + " route data is not configured, so the " + label.toLowerCase(Locale.ROOT)
 				+ " score is unavailable.");
 			return new RouteComparisonResponse.RouteOption(
 				mode.name(), false, null, null, null,
 				"Live route data is not configured on this server yet.");
 		}
 		catch (RouteProviderException exception) {
-			reasons.add(label + " route provider is unavailable, so the " + label
+			reasons.add(label + " route provider is unavailable, so the " + label.toLowerCase(Locale.ROOT)
 				+ " score is unavailable.");
 			return new RouteComparisonResponse.RouteOption(
 				mode.name(), false, null, null, null,
@@ -196,17 +197,19 @@ public class PlaceRecommendationService {
 
 	private static String noRouteMessage(TravelMode mode) {
 		return switch (mode) {
-			case WALK -> "No walking route found.";
-			case DRIVE -> "No driving route found.";
-			case TRANSIT -> "No transit route found.";
+			case WALK -> "No Walking route found.";
+			case DRIVE -> "No Driving route found.";
+			case TRANSIT -> "No Transit route found.";
 		};
 	}
 
 	private static String modeLabel(TravelMode mode) {
+		// Capitalised so reason lines start with an uppercase letter
+		// ("2 min Walking", "No Walking route found").
 		return switch (mode) {
-			case WALK -> "walking";
-			case DRIVE -> "driving";
-			case TRANSIT -> "transit";
+			case WALK -> "Walking";
+			case DRIVE -> "Driving";
+			case TRANSIT -> "Transit";
 		};
 	}
 
