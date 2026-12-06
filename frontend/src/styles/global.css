@@ -623,16 +623,19 @@ code {
   color: var(--ml-green-950);
 }
 
+/* The mascot column: centred with balanced breathing room above the
+   transport badges. The .ml-buddy span is inline-level, so the parent
+   does the centering. */
 .ml-hero-visual {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .ml-hero-art {
-  display: block;
-  width: 100%;
   max-width: 220px;
-  margin: 0 auto;
-  height: auto;
+  padding-bottom: 0.75rem;
   filter: drop-shadow(0 24px 46px rgba(71, 122, 73, 0.18));
 }
 
