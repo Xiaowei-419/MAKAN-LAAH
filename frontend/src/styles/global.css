@@ -582,15 +582,33 @@ code {
 /* ── Home hero search ───────────────────────────────────── */
 .ml-search-card {
   margin-bottom: 1.25rem;
-  padding: 1.1rem;
+  padding: 1.6rem 1.4rem;
   background: var(--ml-surface);
   border: 1px solid var(--ml-border);
   border-radius: var(--ml-radius);
   box-shadow: var(--ml-shadow);
 }
 
+/* Vertical breathing room inside the search card. */
+.ml-search-card .ml-field-label {
+  margin-bottom: 0.75rem;
+}
+
+.ml-search-card .ml-location {
+  margin-bottom: 0.85rem;
+}
+
+.ml-search-card .ml-field-hint {
+  margin-top: 0.65rem;
+}
+
+.ml-search-card .btn-lg {
+  margin-top: 1rem;
+  padding-block: 0.75rem;
+}
+
 .ml-search-note {
-  margin-top: 0.75rem;
+  margin-top: 1rem;
   margin-bottom: 0;
   text-align: center;
   font-size: 0.8rem;
