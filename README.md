@@ -117,58 +117,17 @@ Google Places API (New) / Google Routes API  ◄── server-side calls only
 
 ```
 .
-├── frontend/                 # React 19 + TypeScript + Vite 8 + Bootstrap 5
+MAKAN-LAAH/
+├── frontend/                 # React + TypeScript + Vite app
 │   ├── src/
-│   │   ├── components/       # Shared UI (navbar, cards, combobox, states)
-│   │   ├── pages/            # Home, Discover, Results, Details, Saved, Auth, 404
-│   │   ├── routes/           # AppRoutes — lazy route table + auth guard
-│   │   ├── services/         # Typed HTTP calls to Spring + Supabase Auth
-│   │   ├── features/         # Vertical slices (auth; discovery/journey/saved)
-│   │   ├── hooks/            # Data-fetching + session + geolocation hooks
-│   │   ├── lib/              # env, Supabase client, areas, formatting
-│   │   ├── types/            # Shared TypeScript contracts
-│   │   ├── styles/           # global.css + design tokens
-│   │   ├── App.tsx
-│   │   └── main.tsx
 │   └── .env.example
-├── backend/                  # Spring Boot 4.2 + Java 21 + Maven
-│   ├── src/main/java/com/makanlaah/
-│   │   ├── config/           # CORS + database-conditional beans
-│   │   ├── controller/       # Health + user data endpoints (/api/v1)
-│   │   ├── service/          # Business logic + app.user_id scoping
-│   │   ├── client/           # Google API clients (Phase 7+)
-│   │   ├── dto/              # API request/response records
-│   │   ├── entity/           # JPA entities for the four user tables
-│   │   ├── repository/       # Spring Data repositories
-│   │   ├── security/         # Default-deny + Supabase JWT validation
-│   │   ├── exception/        # JSON error envelope
-│   │   └── MakanLaahApplication.java
-│   ├── src/main/resources/
-│   │   ├── application.yml
-│   │   ├── application-supabase.yml          # runtime (restricted role)
-│   │   ├── application-supabase-migrate.yml  # one-off Flyway (owner role)
-│   │   └── db/migration/V1__init.sql         # tables, indexes, RLS policies
-│   ├── src/test/
-│   ├── mvnw / mvnw.cmd       # Maven wrapper (no global Maven needed)
-│   ├── Dockerfile           # Render runtime image
+├── backend/                  # Spring Boot + Java 21 + Maven API
+│   ├── src/
+│   ├── Dockerfile
 │   └── .env.example
-├── docs/
-│   ├── architecture.md       # System design + trust boundaries
-│   ├── api-documentation.md  # Endpoints + planned contracts
-│   ├── deployment.md         # Vercel + Render + Supabase runbook
-│   ├── setup-guide.md        # Local setup + troubleshooting
-│   ├── project-brief.md      # Problem, users, scope, non-goals, risks
-│   ├── roadmap.md            # Staged build plan
-│   ├── supabase-setup.md     # Project setup + secret-handling rules
-│   ├── sql/
-│   │   └── app-role.sql      # Restricted runtime role + RLS policies (manual)
-│   └── decisions/
-│       └── 0001-tech-stack.md
-├── .github/workflows/ci.yml  # Backend + frontend checks on every push
-├── render.yaml               # Render blueprint for the API
-├── .editorconfig
-├── .gitattributes
-├── .gitignore
+├── docs/                     # Architecture, API, setup, deployment & ADRs
+├── .github/workflows/ci.yml  # CI checks & Docker smoke test
+├── render.yaml               # Render service blueprint
 └── README.md
 ```
 
@@ -221,10 +180,18 @@ Signed-in endpoints need a Supabase token and only exist under the `supabase`
 profile:
 
 ```
-GET/PUT   /api/v1/profile
-GET/POST  /api/v1/saved-places      DELETE /api/v1/saved-places/{placeId}
-GET/PUT   /api/v1/preferences
-GET/POST  /api/v1/history
+GET     /api/v1/profile
+PUT     /api/v1/profile
+
+GET     /api/v1/saved-places
+POST    /api/v1/saved-places
+DELETE  /api/v1/saved-places/{placeId}
+
+GET     /api/v1/preferences
+PUT     /api/v1/preferences
+
+GET     /api/v1/history
+POST    /api/v1/history
 ```
 
 Without a token they return `401` with a JSON error body. See
@@ -237,37 +204,40 @@ Without a token they return `401` with a JSON error body. See
 cd backend
 ./mvnw test
 
-# Optional: run the two live Supabase integration tests (creates and removes
-# two temporary auth users; never run against production data)
-$env:MAKANLAAH_DB_TESTS='true'
+# Optional: run live Supabase integration tests (creates & cleans up temporary auth users)
+cd backend
+$env:MAKANLAAH_DB_TESTS = "true"
 ./mvnw test -Dtest=UserDataIntegrationTest
-Remove-Item Env:\MAKANLAAH_DB_TESTS
+Remove-Item Env:MAKANLAAH_DB_TESTS -ErrorAction SilentlyContinue
 
-# Frontend: Vitest + React Testing Library, then type-check/build and lint
+# Frontend unit tests, production build, and lint
 cd frontend
 npm run test
 npm run build
 npm run lint
 ```
 
-### Database & auth (Supabase / Flyway)
+### Database & Authentication (Supabase / Flyway)
 
-- Schema: `backend/src/main/resources/db/migration/V1__init.sql`
-  (`profiles`, `saved_places`, `user_preferences`, `search_history`, unique
-  saved-place constraint, indexes, `updated_at` trigger, RLS policies).
-- Runtime role: `docs/sql/app-role.sql` creates the restricted `makanlaah_app`
-  role with fail-closed RLS policies.
-- Migrations are **off by default**. Apply them with the owner profile, then run
-  the API with the restricted profile:
+- **Database schema:** `backend/src/main/resources/db/migration/V1__init.sql` defines the `profiles`, `saved_places`, `user_preferences`, and `search_history` tables, along with unique constraints, indexes, an `updated_at` trigger, and Row-Level Security (RLS) policies.
+- **Runtime role:** `docs/sql/app-role.sql` creates the restricted `makanlaah_app` role with fail-closed RLS policies.
+- **Migrations are disabled by default.** Apply migrations using the owner profile, then run the API using the restricted runtime profile.
 
-  ```bash
-  cd backend
-  ./mvnw spring-boot:run -Dspring-boot.run.profiles=supabase-migrate   # Flyway
-  ./mvnw spring-boot:run -Dspring-boot.run.profiles=supabase           # runtime
-  ```
+**1. Apply database migrations (owner profile):**
 
-Full steps: [`docs/supabase-setup.md`](docs/supabase-setup.md).
+```bash
+cd backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=supabase-migrate
+```
 
+**2. Start the API (restricted runtime profile):**
+
+```bash
+cd backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=supabase
+```
+
+For detailed setup instructions, see [`docs/supabase-setup.md`](https://github.com/Xiaowei-419/MAKAN-LAAH/blob/main/docs/supabase-setup.md).
 ### Requirements
 
 - **Node.js** 20+ (local: v26.13.0)
@@ -278,18 +248,22 @@ Full steps: [`docs/supabase-setup.md`](docs/supabase-setup.md).
 
 ### Deployment
 
-CI runs the backend and frontend suites on every push to `main`
-(`.github/workflows/ci.yml`), builds the backend Docker image, and smoke-tests
-its `/api/v1/health` endpoint.
+#### CI/CD
 
-**Live:**
-- Frontend: **https://makan-laah.vercel.app**
-- Backend: **https://makan-laah-api.onrender.com** (`GET /api/v1/health`)
-- Database/auth: the existing Supabase project and restricted `makanlaah_app` role.
+Continuous Integration (CI) runs the backend and frontend test suites on every push to the `main` branch (`.github/workflows/ci.yml`). It also builds the backend Docker image and performs a smoke test against the `/api/v1/health` endpoint.
 
-The Render free service sleeps after 15 minutes without traffic; the first request
-after that can take about a minute. Full steps, environment variables and production
-checks: [`docs/deployment.md`](docs/deployment.md).
+#### Live Deployment
+
+The application is deployed across the following services:
+
+- **Frontend:** [https://makan-laah.vercel.app](https://makan-laah.vercel.app)
+- **Backend:** [https://makan-laah-api.onrender.com](https://makan-laah-api.onrender.com)
+  - Health check: `GET /api/v1/health`
+- **Database & Authentication:** Supabase (existing project), using the restricted `makanlaah_app` runtime role.
+
+**Note:** The Render free-tier service automatically sleeps after 15 minutes of inactivity. The first request after the service wakes up may take approximately one minute to complete.
+
+For detailed deployment instructions, environment variables, and production checks, see [`docs/deployment.md`](https://github.com/Xiaowei-419/MAKAN-LAAH/blob/main/docs/deployment.md).
 
 ---
 
@@ -329,7 +303,17 @@ access tokens, or `.env` files.
 
 ## Roadmap
 
-See [`docs/roadmap.md`](docs/roadmap.md). Current position: **deployed** (frontend on Vercel, backend on Render, database/auth on Supabase; Phases 6–9 include auth, database, live Google data and the explainable recommendation engine).
+See [`docs/roadmap.md`](https://github.com/Xiaowei-419/MAKAN-LAAH/blob/main/docs/roadmap.md) for the detailed development roadmap.
+
+**Current Status: Deployed**
+
+The application is currently deployed across three services:
+
+- **Frontend:** Vercel
+- **Backend:** Render
+- **Database & Authentication:** Supabase
+
+The project has progressed through Phases 6–9, covering authentication, database integration, live Google data integration, and the explainable recommendation engine.
 
 ---
 
@@ -338,10 +322,9 @@ See [`docs/roadmap.md`](docs/roadmap.md). Current position: **deployed** (fronte
 **Ctrl U**
 
 | Name |
-| ---- |
+|---|
 | Phong Xiao Wei |
 | Chua Bi Yun |
-
 ---
 
 _Private repository during development. All rights reserved._
